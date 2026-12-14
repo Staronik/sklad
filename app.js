@@ -520,24 +520,26 @@
       ${S.selMode ? `<div class="sel-hint">${ic('image')}<span><b>Подборка для клиента.</b> Нажимайте на товары, которые хотите показать, — получится одна картинка с номерами и текст с ценами.</span></div>` : ''}
       <div id="plist"></div>
       ${S.selMode ? `<div class="sell-bar selbar"><span><b data-selc>${S.sel.size}</b> выбрано</span><div class="selbar-b"><button class="btn ghost sm" data-act="selm">Готово</button><button class="btn primary sm" data-act="selgo">${ic('out')} Отправить</button></div></div>` : ''}`;
+    let shown = LIST_STEP;
     const draw = () => {
-      const list = filteredProducts(), box = $('#plist', view);
+      const list = filteredProducts(), box = $('#plist', view), part = list.slice(0, shown);
       if (!S.products.length) { box.innerHTML = `<div class="empty">${ic('box')}<p>Товаров пока нет</p><button class="btn primary" data-act="new">${ic('plus')} Добавить товар</button></div>`; return; }
       if (!list.length) { box.innerHTML = '<div class="empty"><p>Ничего не найдено</p></div>'; return; }
-      box.innerHTML = S.f.pmode === 'table' && !S.selMode ? stockTable(list) : `<div class="pgrid">${list.map(productCard).join('')}</div>`;
+      box.innerHTML = (S.f.pmode === 'table' && !S.selMode ? stockTable(part, list) : `<div class="pgrid">${part.map(productCard).join('')}</div>`) + moreBtn(list.length - shown);
     };
     draw();
     view.oninput = (e) => {
       const f = e.target.dataset.f;
-      if (f === 'pq') { S.f.pq = e.target.value; draw(); }
+      if (f === 'pq') { S.f.pq = e.target.value; shown = LIST_STEP; draw(); }
     };
     view.onchange = (e) => {
       const t = e.target;
-      if (t.dataset.f === 'pcat') { S.f.pcat = t.value; draw(); return; }
+      if (t.dataset.f === 'pcat') { S.f.pcat = t.value; shown = LIST_STEP; draw(); return; }
       if (t.matches('.cell')) saveCell(t, draw);
     };
     view.onkeydown = (e) => { if (e.key === 'Enter' && e.target.matches('.cell')) e.target.blur(); };
     view.onclick = (e) => {
+      if (e.target.closest('[data-more]')) { shown += LIST_STEP * 2; draw(); return; }
       const card = S.selMode && e.target.closest('.pcard');
       if (card) {
         e.preventDefault();
@@ -548,7 +550,7 @@
         return;
       }
       const c = e.target.closest('[data-pst]');
-      if (c) { S.f.pst = c.dataset.pst; $$('[data-pst]', view).forEach((x) => x.classList.toggle('on', x === c)); draw(); return; }
+      if (c) { S.f.pst = c.dataset.pst; shown = LIST_STEP; $$('[data-pst]', view).forEach((x) => x.classList.toggle('on', x === c)); draw(); return; }
       const m = e.target.closest('[data-mode]');
       if (m) {
         S.f.pmode = m.dataset.mode;
@@ -570,7 +572,7 @@
       </div></a>`;
   }
   // таблица остатков: фото | товар | размер | цвет | количество | себестоимость | цена продажи | прибыль с 1 шт | суммы
-  function stockTable(list) {
+  function stockTable(list, all = list) {
     let tq = 0, tc = 0, tp = 0;
     const rows = list.map((p) => {
       const vs = p.variants.length ? p.variants : [{ id: 0, size: '', color: '', qty: 0 }];
@@ -591,6 +593,7 @@
           <td class="num">${num(v.qty * p.price)}</td></tr>`;
       }).join('');
     }).join('');
+    if (all !== list) { tq = tc = tp = 0; for (const p of all) for (const v of p.variants) { tq += v.qty; tc += v.qty * p.cost; tp += v.qty * p.price; } }
     return `<div class="tbl-wrap"><table class="stock-tbl">
       <thead><tr><th>Фото</th><th>Товар</th><th>Размер</th><th>Цвет</th><th class="num">Кол-во</th><th class="num">Себестоимость</th><th class="num">Цена продажи</th><th class="num">Прибыль с 1 шт</th><th class="num">Сумма по себест.</th><th class="num">Сумма по цене</th></tr></thead>
       <tbody>${rows}</tbody>
@@ -1164,6 +1167,14 @@
   // ---------- заказы ----------
   const orderTotal = (o) => o.goods + o.ship_fee;
   const who = (o) => o.name || (o.insta && '@' + o.insta) || phoneRu(o.phone) || 'Покупатель';
+  // длинные списки рисуются частями: сначала 60, дальше — кнопкой (иначе на телефоне через год работы тормозит)
+  const LIST_STEP = 60;
+  const moreBtn = (left) => (left > 0 ? `<button class="btn ghost wide more-btn" data-more>Показать ещё · ${left}</button>` : '');
+  // все заказы (поиск, лист курьера, отзывы); список заказов сначала берёт только свежие, остальное — фоном
+  async function allOrders(force) {
+    if (force || !S.orders || S.ordersPart) { S.orders = (await api('orders?limit=20000')).orders; S.ordersPart = false; }
+    return S.orders;
+  }
   function orderCard(o) {
     const dead = DEAD.includes(o.status);
     return `<a class="ocard st-${o.status}${dead ? ' dead' : ''}" href="#/o/${o.id}">
@@ -1173,8 +1184,9 @@
   }
   async function ordersView(view, _, alive) {
     top('Заказы', `<a class="btn ghost sm lbl" href="#/ship">${ic('truck')}<span>Курьеру</span></a><a class="btn primary sm" href="#/sell">${ic('plus')}<span>Продажа</span></a>`);
-    if (!S.orders) S.orders = (await api('orders?limit=2000')).orders;
+    if (!S.orders) { S.orders = (await api('orders?limit=120')).orders; S.ordersPart = S.orders.length >= 120; }
     if (!alive()) return;
+    let shown = LIST_STEP;
     const F = [['all', 'Все'], ['new', 'Новые'], ['sent', 'Отправлены'], ['done', 'Получены'], ['unpaid', 'Не оплачены'], ['dead', 'Отмены и возвраты']];
     view.innerHTML = `<div class="toolbar"><label class="search">${ic('search')}<input type="search" data-f="oq" placeholder="Имя, телефон, @инстаграм, товар, №" value="${esc(S.f.oq)}"></label></div>
       <div class="chips">${F.map(([k, t]) => `<button class="chip${S.f.ost === k ? ' on' : ''}" data-ost="${k}">${t}</button>`).join('')}</div><div class="olist"></div>`;
@@ -1190,20 +1202,25 @@
       });
       const box = $('.olist', view);
       if (!list.length) { box.innerHTML = `<div class="empty">${ic('bag')}<p>${S.orders.length ? 'Ничего не найдено' : 'Продаж пока нет'}</p>${S.orders.length ? '' : `<a class="btn primary" href="#/sell">${ic('plus')} Оформить продажу</a>`}</div>`; return; }
+      const sums = new Map();
+      for (const o of list) if (!DEAD.includes(o.status)) sums.set(o.day, (sums.get(o.day) || 0) + o.goods);
       let html = '', day = '';
-      for (const o of list) {
+      for (const o of list.slice(0, shown)) {
         if (o.day !== day) {
           day = o.day;
-          const ds = list.filter((x) => x.day === day && !DEAD.includes(x.status));
-          html += `<div class="day-h"><span>${dayRu(day)}</span><span class="muted">${ds.length ? money(ds.reduce((a, x) => a + x.goods, 0)) : ''}</span></div>`;
+          html += `<div class="day-h"><span>${dayRu(day)}</span><span class="muted">${sums.has(day) ? money(sums.get(day)) : ''}</span></div>`;
         }
         html += orderCard(o);
       }
-      box.innerHTML = html;
+      box.innerHTML = html + moreBtn(list.length - shown);
     };
     draw();
-    view.oninput = (e) => { if (e.target.dataset.f === 'oq') { S.f.oq = e.target.value; draw(); } };
-    view.onclick = (e) => { const c = e.target.closest('[data-ost]'); if (c) { S.f.ost = c.dataset.ost; $$('[data-ost]', view).forEach((x) => x.classList.toggle('on', x === c)); draw(); } };
+    if (S.ordersPart) { const was = S.orders; allOrders().then(() => { if (alive() && S.orders !== was) draw(); }).catch(() => { /* останутся свежие */ }); }
+    view.oninput = (e) => { if (e.target.dataset.f === 'oq') { S.f.oq = e.target.value; shown = LIST_STEP; draw(); } };
+    view.onclick = (e) => {
+      if (e.target.closest('[data-more]')) { shown += LIST_STEP * 2; draw(); return; }
+      const c = e.target.closest('[data-ost]'); if (c) { S.f.ost = c.dataset.ost; shown = LIST_STEP; $$('[data-ost]', view).forEach((x) => x.classList.toggle('on', x === c)); draw(); }
+    };
   }
   function clientMsg(o) {
     const L = [`Здравствуйте${o.name ? ', ' + o.name : ''}! Ваш заказ №${o.id}:`];
@@ -1320,16 +1337,18 @@
     view.innerHTML = `<div class="toolbar"><label class="search">${ic('search')}<input type="search" data-f="cq" placeholder="Имя, телефон, @инстаграм, город" value="${esc(S.f.cq)}"></label>
       <button class="btn ghost sm" data-act="ccsv">${ic('download')} Excel</button></div>
       <p class="muted small">Клиенты добавляются сами, когда вы оформляете продажу с именем, телефоном или Instagram.</p><div class="clist"></div>`;
+    let shown = LIST_STEP;
     const draw = () => {
       const q = S.f.cq.trim().toLowerCase(), qd = q.replace(/\D/g, '');
       const list = S.clients.filter((c) => !q || `${c.name} @${c.insta} ${c.city}`.toLowerCase().includes(q) || (qd.length >= 3 && c.phone.includes(qd)));
-      $('.clist', view).innerHTML = list.length ? list.map((c) => `<a class="crow" href="#/c/${c.id}"><span class="av">${initials(c.name || c.insta || '?')}</span>
+      $('.clist', view).innerHTML = list.length ? list.slice(0, shown).map((c) => `<a class="crow" href="#/c/${c.id}"><span class="av">${initials(c.name || c.insta || '?')}</span>
         <span class="cr-b"><b>${esc(c.name || (c.insta && '@' + c.insta) || phoneRu(c.phone))}</b><small>${esc([c.insta && c.name && '@' + c.insta, phoneRu(c.phone), c.city].filter(Boolean).join(' · '))}</small></span>
-        <span class="cr-s"><b>${money(c.spent)}</b><small>${c.n} ${plural(c.n, 'заказ', 'заказа', 'заказов')}${c.last ? ' · ' + dayRu(c.last) : ''}</small></span></a>`).join('')
+        <span class="cr-s"><b>${money(c.spent)}</b><small>${c.n} ${plural(c.n, 'заказ', 'заказа', 'заказов')}${c.last ? ' · ' + dayRu(c.last) : ''}</small></span></a>`).join('') + moreBtn(list.length - shown)
         : `<div class="empty">${ic('users')}<p>${S.clients.length ? 'Ничего не найдено' : 'Клиентов пока нет'}</p></div>`;
     };
     draw();
-    view.oninput = (e) => { if (e.target.dataset.f === 'cq') { S.f.cq = e.target.value; draw(); } };
+    view.oninput = (e) => { if (e.target.dataset.f === 'cq') { S.f.cq = e.target.value; shown = LIST_STEP; draw(); } };
+    view.onclick = (e) => { if (e.target.closest('[data-more]')) { shown += LIST_STEP * 2; draw(); } };
     S.acts.ccsv = () => csv(`клиенты-${today()}.csv`, [['Имя', 'Телефон', 'Instagram', 'Город', 'Адрес', 'Заказов', 'Потратил', 'Последний заказ', 'Заметка'],
       ...S.clients.map((c) => [c.name, c.phone ? '+' + c.phone : '', c.insta ? '@' + c.insta : '', c.city, c.address, c.n, c.spent, c.last || '', c.note])]);
   }
@@ -2994,7 +3013,7 @@
   }
   async function shipView(view, _, alive) {
     top('Лист для курьера', '', '#/orders');
-    if (!S.orders) S.orders = (await api('orders?limit=2000')).orders;
+    await allOrders();
     if (!alive()) return;
     const all = S.orders.filter((o) => o.status === 'new').sort((a, b) => a.id - b.id);
     if (!all.length) { view.innerHTML = `<div class="empty">${ic('truck')}<p>Нет заказов к отправке — все уже отправлены.</p><a class="btn" href="#/orders">К заказам</a></div>`; return; }
@@ -3115,7 +3134,7 @@
   }
   async function reviewsView(view, _, alive) {
     top('Отзывы', `<button class="btn primary sm lbl" data-act="radd">${ic('plus')}<span>Отзыв</span></button>`);
-    const [{ reviews: R }] = await Promise.all([api('reviews'), api('orders?limit=2000').then((d) => { S.orders = d.orders; })]);
+    const [{ reviews: R }] = await Promise.all([api('reviews'), allOrders(true)]);
     if (!alive()) return;
     const has = new Set(R.map((r) => r.order_id).filter(Boolean)), since = Date.now() - 30 * 864e5;
     const askL = S.orders.filter((o) => o.status === 'done' && o.updated >= since && !has.has(o.id) && (o.phone || o.insta));
