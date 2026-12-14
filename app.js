@@ -77,6 +77,15 @@
     trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6"/>',
     calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',
     gift: '<rect x="4" y="9" width="16" height="12" rx="1"/><path d="M3 9h18M12 9v12M12 9c-2-4-6-4-6-1.5S10 9 12 9zM12 9c2-4 6-4 6-1.5S14 9 12 9z"/>',
+    qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21h.01M17 21h4v-4"/>',
+    scan: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/>',
+    dice: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="15.5" cy="15.5" r="1.3"/>',
+    star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+    ruler: '<path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/>',
+    layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+    drop: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+    bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
+    coin: '<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5C14 8.6 13.1 8 12 8c-1.4 0-2.5.8-2.5 2s1.1 1.6 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1.1 0-2-.6-2.5-1.5M12 6.5V8M12 16v1.5"/>',
   };
   const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
 
@@ -95,7 +104,7 @@
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* */ } };
   const localApi = () => (window.__sk || window.__skError ? Promise.resolve(window.__sk) : new Promise((r) => addEventListener('sk-ready', () => r(window.__sk), { once: true })));
-  const newDraft = () => ({ items: [], client: {}, ship: '', ship_fee: '', discount: '', pay: '', paid: false, day: '', note: '', source: '' });
+  const newDraft = () => ({ items: [], client: {}, ship: '', ship_fee: '', discount: '', pay: '', paid: false, day: '', note: '', source: '', bonus_used: '', hold_id: null });
   if (!S.draft || !Array.isArray(S.draft.items)) S.draft = newDraft();
   const saveDraft = () => { try { localStorage.setItem('sk_draft', JSON.stringify(S.draft)); } catch { /* */ } };
 
@@ -230,9 +239,9 @@
   // ---------- оболочка и навигация ----------
   const NAV = [
     ['', 'home', 'Сводка', ''], ['products', 'box', 'Товары', ''], ['sell', 'plus', 'Продать', 'sell'], ['orders', 'bag', 'Заказы', ''],
-    ['clients', 'users', 'Клиенты', 'm-hide'], ['waits', 'clock', 'Ждут товар', 'm-hide'], ['restock', 'cart', 'Закупка', 'm-hide'], ['reach', 'heart', 'Вернуть клиентов', 'm-hide'], ['report', 'chart', 'Отчёты', 'm-hide'], ['expenses', 'wallet', 'Расходы', 'm-hide'], ['calc', 'calc', 'Калькулятор', 'm-hide'], ['ach', 'trophy', 'Достижения', 'm-hide'], ['settings', 'gear', 'Настройки', 'm-hide'], ['more', 'more', 'Ещё', 'd-hide'],
+    ['clients', 'users', 'Клиенты', 'm-hide'], ['waits', 'clock', 'Ждут товар', 'm-hide'], ['restock', 'cart', 'Закупка', 'm-hide'], ['reach', 'heart', 'Вернуть клиентов', 'm-hide'], ['report', 'chart', 'Отчёты', 'm-hide'], ['expenses', 'wallet', 'Расходы', 'm-hide'], ['holds', 'bookmark', 'Брони', 'm-hide'], ['ship', 'truck', 'Курьеру', 'm-hide'], ['reviews', 'star', 'Отзывы', 'm-hide'], ['bonus', 'coin', 'Бонусы', 'm-hide'], ['carousel', 'layers', 'Карусель', 'm-hide'], ['draw', 'dice', 'Розыгрыш', 'm-hide'], ['mark', 'drop', 'Водяной знак', 'm-hide'], ['labels', 'qr', 'QR-бирки', 'm-hide'], ['calc', 'calc', 'Калькулятор', 'm-hide'], ['ach', 'trophy', 'Достижения', 'm-hide'], ['settings', 'gear', 'Настройки', 'm-hide'], ['more', 'more', 'Ещё', 'd-hide'],
   ];
-  const SECTION = { p: 'products', o: 'orders', c: 'clients' };
+  const SECTION = { p: 'products', q: 'products', o: 'orders', c: 'clients' };
   function shell(name) {
     if (!$('.shell')) {
       $('#app').innerHTML = `<div class="shell">
@@ -243,7 +252,7 @@
     }
     $('.brand-name').textContent = S.set?.name || 'Склад';
     const sec = SECTION[name] || name;
-    const inMore = ['clients', 'waits', 'restock', 'reach', 'calc', 'ach', 'report', 'expenses', 'settings'].includes(sec);
+    const inMore = ['clients', 'waits', 'restock', 'reach', 'calc', 'ach', 'report', 'expenses', 'settings', 'holds', 'ship', 'reviews', 'bonus', 'carousel', 'draw', 'mark', 'labels'].includes(sec);
     for (const a of $$('[data-nav]')) a.classList.toggle('on', a.dataset.nav === sec || (a.dataset.nav === 'more' && inMore));
   }
   function top(title, actions = '', back = '') {
@@ -264,6 +273,8 @@
     new: () => productForm(null),
     in: () => pickProduct('Приход: выберите товар', (p) => stockForm(p, 'in')),
     exp: () => expenseForm(),
+    scan: () => scanSheet({ onCode: openScanned }),
+    bulk: () => bulkAdd(),
     retry: () => render(),
   };
   const refresh = async () => { await loadProducts(); render(); };
@@ -424,6 +435,7 @@
     const hi = h < 5 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер';
     const low = lowItems(), outN = S.products.filter((p) => !p.archived && p.qty <= 0).length;
     const net = d.month.profit - d.month.exp;
+    const mk = marksGet(), rvN = (d.review_ask || []).filter((x) => !mk['rv' + x]).length;
     const days14 = [];
     for (let i = 13; i >= 0; i--) days14.push(addDays(d.today, -i));
     const SM = new Map(d.series.map((x) => [x.day, x.goods])), mx = Math.max(1, ...days14.map((x) => SM.get(x) || 0));
@@ -453,6 +465,8 @@
       ${d.fresh ? `<a class="alert" href="#/orders" data-ost="new">${ic('truck')}<span><b>${d.fresh} ${plural(d.fresh, 'заказ ждёт', 'заказа ждут', 'заказов ждут')}</b> отправки</span>${ic('right')}</a>` : ''}
       ${d.bdays?.length ? `<a class="alert bd" href="#/reach">${ic('gift')}<span><b>Сегодня день рождения у ${esc(d.bdays.slice(0, 3).map((c) => c.name || '@' + c.insta).join(', '))}${d.bdays.length > 3 ? ` и ещё ${d.bdays.length - 3}` : ''}</b> — поздравьте, сообщение готово</span>${ic('right')}</a>` : ''}
       ${d.waits_ready ? `<a class="alert ok" href="#/waits">${ic('clock')}<span><b>${d.waits_ready} ${plural(d.waits_ready, 'клиент ждёт', 'клиента ждут', 'клиентов ждут')}</b> — товар уже есть, напишите им</span>${ic('right')}</a>` : ''}
+      ${d.holds_due ? `<a class="alert warn" href="#/holds">${ic('bookmark')}<span><b>${d.holds_due} ${plural(d.holds_due, 'бронь', 'брони', 'броней')}: срок выходит</b> — напомните клиенту или снимите бронь</span>${ic('right')}</a>` : ''}
+      ${rvN ? `<a class="alert ok" href="#/reviews">${ic('star')}<span><b>${rvN} ${plural(rvN, 'покупательница получила', 'покупательницы получили', 'покупательниц получили')} заказ</b> — попросите отзыв</span>${ic('right')}</a>` : ''}
       ${d.unpaid.n ? `<a class="alert warn" href="#/orders" data-ost="unpaid">${ic('wallet')}<span><b>${d.unpaid.n} ${plural(d.unpaid.n, 'заказ', 'заказа', 'заказов')} не оплачено</b> на ${money(d.unpaid.sum)}</span>${ic('right')}</a>` : ''}
       <section class="card"><div class="card-h"><h3>Склад</h3><a href="#/products" class="link">Все товары ${ic('right')}</a></div>
         <div class="mini3"><div><b>${num(d.stock.units)}</b><small>штук</small></div><div><b>${num(d.stock.cost)}</b><small>${esc(cur())} · себестоимость</small></div><div><b>${num(d.stock.price)}</b><small>${esc(cur())} · по цене</small></div></div></section>
@@ -484,7 +498,7 @@
     });
   }
   function productsView(view) {
-    top('Товары', `<button class="btn ${S.selMode ? 'primary' : 'ghost'} sm lbl" data-act="selm" title="Подборка для клиента">${ic('image')}<span>Подборка</span></button><button class="btn primary sm" data-act="new">${ic('plus')}<span>Товар</span></button>`);
+    top('Товары', `<button class="btn ghost sm" data-act="scan" aria-label="Сканер" title="Сканер">${ic('scan')}</button><button class="btn ${S.selMode ? 'primary' : 'ghost'} sm lbl" data-act="selm" title="Подборка для клиента">${ic('image')}<span>Подборка</span></button><button class="btn primary sm" data-act="new">${ic('plus')}<span>Товар</span></button>`);
     const cats = uniq(S.products.map((p) => p.category).filter(Boolean)).sort((a, b) => a.localeCompare(b, 'ru'));
     if (S.f.pcat && !cats.includes(S.f.pcat)) S.f.pcat = '';
     const chip = (k, t) => `<button class="chip${S.f.pst === k ? ' on' : ''}" data-pst="${k}">${t}</button>`;
@@ -623,6 +637,7 @@
       disc(p) ? `🔥 Скидка −${disc(p)}%: ${money(p.price)} вместо ${money(p.old_price)}` : `💰 Цена: ${money(p.price)}`,
       sizes.length && `📏 Размеры в наличии: ${sizes.join(', ')}`,
       colors.length && `🎨 Цвета: ${colors.join(', ')}`,
+      (() => { const M = measOf(p), ms = measSizes(p).filter((s) => !sizes.length || sizes.includes(s)); return ms.length ? `📐 Размерная сетка, см:\n${ms.map((s) => `${s} — ${measLine(M[s])}`).join('\n')}` : null; })(),
       p.note || null,
       '',
       `📩 Заказ: ${wa ? `WhatsApp wa.me/${wa}` : 'пишите в Direct'}${wa ? ' или в Direct' : ''}`,
@@ -636,7 +651,10 @@
     if (!p) { top('Товар', '', '#/products'); view.innerHTML = '<div class="empty"><p>Товар не найден</p></div>'; return; }
     top(p.name, `<button class="btn ghost sm" data-act="edit">${ic('edit')}<span>Изменить</span></button>`, '#/products');
     const prof = p.price - p.cost;
+    const sv = S.scanV ? p.variants.find((v) => v.id === S.scanV) : null;
+    S.scanV = null;
     view.innerHTML = `
+      ${sv ? `<div class="scan-hit">${ic('qr')}<span><b>${esc(vlabel(sv) || 'Бирка найдена')}</b><small>${sv.qty} шт на складе · ${money(p.price)}</small></span><button class="btn primary sm" data-act="ssell">Продать</button><button class="btn sm" data-act="shold">Отложить</button></div>` : ''}
       <div class="prod">
         <div class="prod-ph">${p.photo_url ? `<img src="${esc(p.photo_url)}" alt="${esc(p.name)}">` : `<button class="noimg big" data-act="edit">${ic('camera')}<span>Добавить фото</span></button>`}</div>
         <div class="prod-info">
@@ -648,22 +666,32 @@
             <div><span>Себестоимость</span><b>${money(p.cost)}</b></div>
             <div><span>Прибыль с 1 шт</span><b class="${prof < 0 ? 'neg' : 'pos'}">${money(prof)} <small>${pct(prof, p.price)}%</small></b></div>
           </div>
-          <div class="stock-line"><span class="stock ${stockCls(p.qty)}">${p.qty} шт на складе</span><span class="muted">на ${money(Math.max(0, p.qty) * p.cost)} по себестоимости</span></div>
+          <div class="stock-line"><span class="stock ${stockCls(p.qty)}">${p.qty} шт на складе</span><span class="held-n warn-t" hidden></span><span class="muted">на ${money(Math.max(0, p.qty) * p.cost)} по себестоимости</span></div>
           <div class="acts">
             <button class="btn primary" data-act="sell1">${ic('bag')} Продать</button>
             <button class="btn" data-act="stin">${ic('in')} Приход</button>
             <button class="btn" data-act="stoff">${ic('out')} Списать</button>
             <button class="btn" data-act="stcount">${ic('count')} Пересчёт</button>
+            <button class="btn" data-act="hadd">${ic('bookmark')} Отложить</button>
+          </div>
+          <div class="acts-l">Instagram и печать</div>
+          <div class="acts">
             <button class="btn" data-act="ig">${ic('insta')} Текст для Instagram</button>
             <button class="btn" data-act="story">${ic('image')} Сторис</button>
+            ${p.photo_url ? `<button class="btn" data-act="wm">${ic('drop')} Фото со знаком</button>` : ''}
+            <button class="btn" data-act="qr">${ic('qr')} QR-бирки</button>
+            <button class="btn" data-act="dup">${ic('copy')} Похожий товар</button>
           </div>
         </div>
       </div>
       <section class="card"><h3>Остатки по размерам и цветам</h3>${matrixHtml(p)}</section>
+      ${measSizes(p).length ? `<section class="card"><div class="card-h"><h3>Размерная сетка, см</h3><button class="btn sm" data-act="fit">${ic('ruler')} Подобрать размер</button></div>${measTable(p)}</section>`
+        : uniq(p.variants.map((v) => v.size).filter(Boolean)).length > 1 ? `<section class="card"><div class="card-h"><h3>Размерная сетка</h3><button class="link" data-act="edit">${ic('ruler')} Добавить</button></div><p class="muted small">Впишите обмеры в «Изменить» — Склад подскажет клиенту размер и добавит сетку в текст для Instagram.</p></section>` : ''}
       <section class="card"><h3>Продажи</h3><div class="mini">
         <div><span>За 30 дней</span><b>${p.sold30} шт</b></div><div><span>Всего продано</span><b>${p.sold} шт</b></div>
         <div><span>Последняя продажа</span><b>${p.last_sale ? dayRu(p.last_sale) : '—'}</b></div></div>
         ${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}</section>
+      <section class="card"><div class="card-h"><h3>Отложено</h3><button class="link" data-act="hadd">${ic('plus')} Отложить</button></div><div id="pholds" class="wl"><p class="muted">Загрузка…</p></div></section>
       <section class="card"><div class="card-h"><h3>Ждут этот товар</h3><button class="link" data-act="wadd">${ic('plus')} Клиент ждёт</button></div><div id="pwaits" class="wl"><p class="muted">Загрузка…</p></div></section>
       <section class="card" id="offer" hidden></section>
       <section class="card"><h3>История движения</h3><div id="moves" class="muted">Загрузка…</div></section>
@@ -680,14 +708,25 @@
       ig: () => igSheet(p),
       story: (b) => run(b, async () => offerImage(await storyImage(p), 'Сторис готова', IMG_HINT)),
       wadd: () => addWaitSheet(p, () => render()),
+      hadd: () => addHoldSheet(p, () => render()),
+      shold: () => addHoldSheet(p, () => render(), sv?.id),
+      ssell: () => { addToDraft(p, sv); location.hash = '#/sell'; },
+      dup: () => productForm(null, p),
+      wm: (b) => run(b, () => markProduct(p)),
+      fit: () => fitSheet(p),
+      qr: () => { S.lbl = new Map(p.variants.filter((v) => v.qty > 0).map((v) => [v.id, v.qty])); if (!S.lbl.size) p.variants.forEach((v) => S.lbl.set(v.id, 1)); location.hash = '#/labels'; },
       arch: (b) => run(b, async () => { await api('products/' + p.id, { archived: !p.archived }); toast(p.archived ? 'Товар вернулся из архива' : 'Товар в архиве'); await refresh(); }),
       del: async (b) => {
         if (!await ask(`Удалить «${p.name}» навсегда? История движения тоже удалится.`, 'Удалить', true)) return;
         await run(b, async () => { await api('products/' + p.id, null, 'DELETE'); toast('Товар удалён'); await loadProducts(); location.hash = '#/products'; });
       },
     });
-    const [m, pw, of] = await Promise.all([api('moves/' + p.id).catch(() => ({ moves: [] })), api('waits?product=' + p.id).catch(() => ({ waits: [] })), p.archived || p.qty <= 0 ? null : api('offer/' + p.id).catch(() => null)]);
+    const [m, pw, of, hd] = await Promise.all([api('moves/' + p.id).catch(() => ({ moves: [] })), api('waits?product=' + p.id).catch(() => ({ waits: [] })), p.archived || p.qty <= 0 ? null : api('offer/' + p.id).catch(() => null), api('holds?product=' + p.id).catch(() => ({ holds: [], today: today() }))]);
     if (!alive()) return;
+    const hbox = $('#pholds', view), hl = hd.holds, heldN = hl.reduce((a, h) => a + h.qty, 0);
+    hbox.innerHTML = hl.length ? hl.map((h) => holdRow(h, hd.today, false)).join('') : '<p class="muted small">Клиентка просит отложить? Нажмите «Отложить» — Склад напомнит, когда срок выйдет.</p>';
+    wireHolds(hbox, hl, hd.today, () => render());
+    if (heldN) { const hn = $('.held-n', view); hn.hidden = false; hn.textContent = `отложено ${heldN} шт`; }
     if (of?.clients.length) {
       const ob = $('#offer', view), n = of.clients.length;
       ob.hidden = false;
@@ -717,38 +756,42 @@
   }
 
   // ---------- форма товара ----------
-  function productForm(p) {
-    const isNew = !p, preset = sizesPreset();
+  function productForm(p, tpl) {
+    const isNew = !p, preset = sizesPreset(), src = p || tpl, last = isNew && !tpl ? lastTpl() : null;
     const key = (s, c) => `${s}|${c}`.toLowerCase();
     const st = {
-      sizes: p ? uniq(p.variants.map((v) => v.size).filter(Boolean)) : [],
-      colors: p ? uniq(p.variants.map((v) => v.color).filter(Boolean)) : [],
+      sizes: src ? uniq(src.variants.map((v) => v.size).filter(Boolean)) : [],
+      colors: src ? uniq(src.variants.map((v) => v.color).filter(Boolean)) : [],
+      meas: JSON.parse(JSON.stringify(measOf(src))),
       qty: new Map(p ? p.variants.map((v) => [key(v.size, v.color), v.qty]) : []),
       photo: undefined,
     };
     const cats = uniq(S.products.map((x) => x.category).filter(Boolean));
-    const el = sheet(isNew ? 'Новый товар' : 'Изменить товар', `<form class="form" novalidate>
+    const el = sheet(isNew ? (tpl ? 'Похожий товар' : 'Новый товар') : 'Изменить товар', `<form class="form" novalidate>
+      ${isNew && !tpl ? `<div class="quick-add">${last ? `<button type="button" class="chip soft" data-s="last">${ic('copy')}<span>Как в прошлый раз<small>${esc([last.category, (last.sizes || []).join(' '), last.price ? money(last.price) : ''].filter(Boolean).join(' · '))}</small></span></button>` : ''}<button type="button" class="chip soft" data-s="bulk">${ic('image')}<span>Сразу несколько по фото<small>выбрать много фото из галереи</small></span></button></div>` : ''}
+      ${tpl ? `<p class="hint-line">${ic('copy')}<span>Скопировано из «${esc(tpl.name)}»: категория, цены, размеры, цвета и сетка. Добавьте фото, название и количество.</span></p>` : ''}
       <div class="photo-row"><label class="ph-pick">${p?.photo_url ? `<img src="${esc(p.photo_url)}" alt="">` : `<span class="ph-empty">${ic('camera')}<span>Фото</span></span>`}
         <input type="file" accept="image/*" hidden></label>
         <div class="photo-hint muted">Сфотографируйте товар или выберите из галереи.<br><button type="button" class="link" data-s="rmph" ${p?.photo_url ? '' : 'hidden'}>Убрать фото</button></div></div>
-      <label class="fld"><span>Название *</span><input name="name" maxlength="120" required value="${esc(p?.name || '')}" placeholder="Например, Кардиган вязаный"></label>
+      <label class="fld"><span>Название *</span><input name="name" maxlength="120" required value="${esc(p?.name || '')}" placeholder="${tpl ? esc(tpl.name) : 'Например, Кардиган вязаный'}"></label>
       <div class="grid2">
-        <label class="fld"><span>Категория</span><input name="category" maxlength="40" list="cats-dl" value="${esc(p?.category || '')}" placeholder="Кардиганы"><datalist id="cats-dl">${cats.map((c) => `<option value="${esc(c)}">`).join('')}</datalist></label>
+        <label class="fld"><span>Категория</span><input name="category" maxlength="40" list="cats-dl" value="${esc(src?.category || '')}" placeholder="Кардиганы"><datalist id="cats-dl">${cats.map((c) => `<option value="${esc(c)}">`).join('')}</datalist></label>
         <label class="fld"><span>Артикул</span><input name="sku" maxlength="40" value="${esc(p?.sku || '')}" placeholder="необязательно"></label>
       </div>
       <div class="grid2">
-        <label class="fld"><span>Себестоимость за 1 шт</span><input name="cost" inputmode="decimal" value="${inNum(p?.cost ?? '')}" placeholder="0"></label>
-        <label class="fld"><span>Цена продажи</span><input name="price" inputmode="decimal" value="${inNum(p?.price ?? '')}" placeholder="0"></label>
+        <label class="fld"><span>Себестоимость за 1 шт</span><input name="cost" inputmode="decimal" value="${inNum(src?.cost ?? '')}" placeholder="0"></label>
+        <label class="fld"><span>Цена продажи</span><input name="price" inputmode="decimal" value="${inNum(src?.price ?? '')}" placeholder="0"></label>
       </div>
       <button type="button" class="link calc-link" data-s="calc">${ic('calc')} Посчитать себестоимость из юаней / долларов</button>
-      <label class="fld"><span>Цена до скидки — если товар со скидкой</span><input name="old_price" inputmode="decimal" value="${p?.old_price ? inNum(p.old_price) : ''}" placeholder="не обязательно"><small class="muted">Будет зачёркнута в карточке, сторис и тексте для Instagram.</small></label>
+      <label class="fld"><span>Цена до скидки — если товар со скидкой</span><input name="old_price" inputmode="decimal" value="${src?.old_price ? inNum(src.old_price) : ''}" placeholder="не обязательно"><small class="muted">Будет зачёркнута в карточке, сторис и тексте для Instagram.</small></label>
       <div class="margin muted"></div>
       <div class="fld"><span>Размеры</span><div class="chips" data-s="sizes"></div>
         <div class="add-row"><input data-s="szin" maxlength="20" placeholder="Свой размер: XL, 38, Free size"><button type="button" class="btn sm" data-s="szadd">Добавить</button></div></div>
       <div class="fld"><span>Цвета</span><div class="chips" data-s="colors"></div>
         <div class="add-row"><input data-s="clin" maxlength="30" placeholder="Цвет: чёрный, бежевый"><button type="button" class="btn sm" data-s="cladd">Добавить</button></div></div>
       <div class="fld"><span>Количество на складе</span><div class="qmx" data-s="mx"></div></div>
-      <label class="fld"><span>Описание / заметка</span><textarea name="note" rows="2" maxlength="1000" placeholder="Ткань, длина, особенности — попадёт в текст для Instagram">${esc(p?.note || '')}</textarea></label>
+      <div class="fld"><span>Размерная сетка, см <small class="muted">— необязательно</small></span><div data-s="meas"></div></div>
+      <label class="fld"><span>Описание / заметка</span><textarea name="note" rows="2" maxlength="1000" placeholder="Ткань, длина, особенности — попадёт в текст для Instagram">${esc(src?.note || '')}</textarea></label>
       <button class="btn primary wide" data-s="save">${isNew ? 'Добавить товар' : 'Сохранить'}</button>
     </form>`, { wide: true });
     const f = $('form', el);
@@ -769,6 +812,19 @@
           <input inputmode="numeric" data-k="${esc(k)}" value="${st.qty.get(k) ?? 0}" aria-label="Количество ${esc(vlabel(c))}">
           <button type="button" data-q="1" data-k="${esc(k)}" aria-label="Больше">${ic('plus')}</button></div></div>`;
       }).join('') + (cs.length > 1 ? `<div class="qrow total"><span>Всего</span><b>${cs.reduce((a, c) => a + (+st.qty.get(key(c.size, c.color)) || 0), 0)} шт</b></div>` : '');
+      drawMeas();
+    };
+    const drawMeas = () => {
+      const box = $('[data-s=meas]', el), ss = st.sizes;
+      if (!ss.length) { box.innerHTML = '<span class="muted small">Выберите размеры выше — тогда можно вписать обмеры. Склад подскажет клиенту размер и добавит сетку в текст для Instagram.</span>'; return; }
+      const withM = S.products.filter((x) => x.measures && x.id !== p?.id);
+      box.innerHTML = `<div class="tbl-wrap"><table class="mx meas-t"><thead><tr><th></th>${MEAS.map(([, t]) => `<th>${t}</th>`).join('')}</tr></thead><tbody>${ss.map((s) => `<tr><th>${esc(s)}</th>${MEAS.map(([k, t]) => `<td><input inputmode="decimal" data-ms="${esc(s)}" data-mm="${k}" value="${esc(st.meas[s]?.[k] ?? '')}" aria-label="${esc(s)}: ${t}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+        <div class="acts"><button type="button" class="btn sm" data-s="mstd">Заполнить типовыми</button>${withM.length ? `<select class="sel-sm" data-s="mcopy"><option value="">Как у товара…</option>${withM.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>` : ''}</div>`;
+    };
+    const measBody = () => {
+      const o = {};
+      for (const sz of st.sizes) { const r = {}; for (const [k] of MEAS) { const n = parseNum(st.meas[sz]?.[k]); if (n > 0) r[k] = n; } if (Object.keys(r).length) o[sz] = r; }
+      return o;
     };
     const sortSizes = () => {
       const idx = (s) => { const i = preset.indexOf(s); return i < 0 ? 1e3 : i; };
@@ -797,7 +853,16 @@
       } else if (t.dataset.s === 'calc') {
         const cs = sheet('Калькулятор закупки', '<div class="calc-host"></div>');
         calcBox($('.calc-host', cs), (r) => { f.cost.value = inNum(r.cost); f.price.value = inNum(r.price); margin(); cs.close(); toast('Себестоимость и цена вставлены'); });
-      } else if (t.dataset.s === 'szadd') addTo(st.sizes, $('[data-s=szin]', el), 20);
+      } else if (t.dataset.s === 'mstd') {
+        let n = 0;
+        for (const sz of st.sizes) { const d = stdOf(sz); if (d) { st.meas[sz] = { ...st.meas[sz], g: d[0], t: d[1], b: d[2] }; n++; } }
+        if (n) { drawMeas(); toast('Вписаны типовые обхваты — поправьте под свою модель'); } else toast('Типовая сетка есть для размеров 40–60 и XS–4XL', true);
+      } else if (t.dataset.s === 'last' && last) {
+        f.category.value = last.category || ''; f.cost.value = inNum(last.cost ?? ''); f.price.value = inNum(last.price ?? '');
+        st.sizes = [...(last.sizes || [])]; st.colors = [...(last.colors || [])]; sortSizes(); drawChips(); margin(); t.remove();
+        toast('Заполнено как в прошлый раз');
+      } else if (t.dataset.s === 'bulk') { el.close(); bulkAdd(); }
+      else if (t.dataset.s === 'szadd') addTo(st.sizes, $('[data-s=szin]', el), 20);
       else if (t.dataset.s === 'cladd') addTo(st.colors, $('[data-s=clin]', el), 30);
       else if (t.dataset.s === 'rmph') {
         st.photo = null; t.hidden = true;
@@ -812,9 +877,11 @@
     el.addEventListener('input', (e) => {
       if (e.target.matches('[data-k]')) { const v = Math.max(0, Math.round(parseNum(e.target.value) || 0)); st.qty.set(e.target.dataset.k, v); }
       if (['cost', 'price', 'old_price'].includes(e.target.name)) margin();
+      if (e.target.dataset.ms !== undefined) { const sz = e.target.dataset.ms; st.meas[sz] = { ...st.meas[sz], [e.target.dataset.mm]: e.target.value }; }
     });
     el.addEventListener('change', async (e) => {
       if (e.target.matches('[data-k]')) drawChips();
+      if (e.target.dataset.s === 'mcopy' && e.target.value) { const M = measOf(S.pmap.get(+e.target.value)); for (const sz of st.sizes) if (M[sz]) st.meas[sz] = { ...M[sz] }; drawMeas(); toast('Сетка скопирована'); }
       if (e.target.type === 'file' && e.target.files[0]) {
         try {
           st.photo = await compress(e.target.files[0]);
@@ -833,12 +900,13 @@
       if (!f.name.value.trim()) { toast('Введите название', true); f.name.focus(); return; }
       if (Number.isNaN(cost) || Number.isNaN(price) || Number.isNaN(old)) { toast('Себестоимость и цены — числа', true); return; }
       if (old && old <= (price || 0)) { toast('Цена до скидки должна быть больше цены продажи', true); f.old_price.focus(); return; }
-      const body = { name: f.name.value, category: f.category.value, sku: f.sku.value, cost: cost ?? 0, price: price ?? 0, old_price: old ?? 0, note: f.note.value };
+      const body = { name: f.name.value, category: f.category.value, sku: f.sku.value, cost: cost ?? 0, price: price ?? 0, old_price: old ?? 0, note: f.note.value, measures: measBody() };
       if (st.photo !== undefined) body.photo = st.photo;
       const cs = combos();
       run(e.currentTarget, async () => {
         if (isNew) {
           const d = await api('products', { ...body, variants: cs.map((c) => ({ ...c, qty: +st.qty.get(key(c.size, c.color)) || 0 })) });
+          saveTpl({ category: body.category, cost: body.cost, price: body.price, sizes: st.sizes, colors: st.colors });
           await loadProducts(); el.close(); toast('Товар добавлен');
           if (location.hash === `#/p/${d.id}`) render(); else location.hash = `#/p/${d.id}`;
           return;
@@ -955,7 +1023,7 @@
     const opt = (list, val, empty) => `<option value="">${empty}</option>${uniq([...list, val].filter(Boolean)).map((x) => `<option${x === val ? ' selected' : ''}>${esc(x)}</option>`).join('')}`;
     const c = D.client;
     view.innerHTML = `
-      <section class="card"><div class="card-h"><h3>Товары</h3><button class="btn sm" data-act="add">${ic('plus')} Добавить товар</button></div><div class="lines"></div></section>
+      <section class="card"><div class="card-h"><h3>Товары</h3><div class="row-i"><button class="btn sm ghost" data-act="scan" aria-label="Сканер" title="Сканер">${ic('scan')}</button><button class="btn sm" data-act="add">${ic('plus')} Добавить товар</button></div></div><div class="lines"></div></section>
       <section class="card"><h3>Покупатель</h3>
         <div class="grid2"><label class="fld"><span>Имя</span><input data-c="name" value="${esc(c.name || '')}" autocomplete="off" maxlength="80"></label>
           <label class="fld"><span>Телефон / WhatsApp</span><input data-c="phone" value="${esc(c.phone || '')}" inputmode="tel" autocomplete="off" maxlength="20"></label></div>
@@ -965,6 +1033,7 @@
         <label class="fld"><span>Адрес доставки</span><input data-c="address" value="${esc(c.address || '')}" maxlength="200"></label>
         ${c.id ? `<p class="muted small">Постоянный клиент · <button class="link" data-act="unlink">это другой человек</button></p>` : ''}
         ${linesOf(S.set.sources).length ? `<div class="fld"><span>Откуда клиент</span><div class="chips src-chips">${uniq([...linesOf(S.set.sources), D.source].filter(Boolean)).map((x) => `<button type="button" class="chip${x === D.source ? ' on' : ''}" data-src="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>` : ''}
+        <div class="bonus-box" hidden></div>
       </section>
       <section class="card"><h3>Доставка и оплата</h3>
         <div class="grid2"><label class="fld"><span>Доставка</span><select data-d="ship">${opt(ships, D.ship, 'Не указано')}</select></label>
@@ -977,12 +1046,13 @@
       </section>
       <div class="sell-bar"><div class="sb-t"><span class="muted">Итого</span><b class="sb-sum"></b><small class="sb-prof muted"></small></div>
         <button class="btn primary" data-act="go">${ic('check')} Оформить продажу</button></div>`;
+    const heldTxt = (v) => { const hs = (S.heldV?.get(v.id) || []).filter((h) => h.id !== D.hold_id); return hs.length ? ` <span class="warn-t">отложено для ${esc(hs.map((h) => h.name || (h.insta ? '@' + h.insta : phoneRu(h.phone))).join(', '))}</span>` : ''; };
     const drawLines = () => {
       const box = $('.lines', view);
       box.innerHTML = D.items.length ? D.items.map((it, i) => {
         const { p, v } = S.vmap.get(it.vid);
         const short = it.qty > v.qty;
-        return `<div class="line"><a href="#/p/${p.id}">${thumb(p)}</a><div class="line-b"><b>${esc(p.name)}</b><small>${esc(vlabel(v) || '')}${short ? ` <span class="warn-t">на складе ${Math.max(0, v.qty)}</span>` : ''}</small>
+        return `<div class="line"><a href="#/p/${p.id}">${thumb(p)}</a><div class="line-b"><b>${esc(p.name)}</b><small>${esc(vlabel(v) || '')}${short ? ` <span class="warn-t">на складе ${Math.max(0, v.qty)}</span>` : ''}${heldTxt(v)}</small>
           <div class="line-c"><div class="stepper sm"><button data-li="${i}" data-q="-1" aria-label="Меньше">${ic('minus')}</button><input data-li="${i}" data-lf="qty" value="${it.qty}" inputmode="numeric" aria-label="Количество"><button data-li="${i}" data-q="1" aria-label="Больше">${ic('plus')}</button></div>
           <span class="x">×</span><input class="price-in" data-li="${i}" data-lf="price" value="${inNum(it.price)}" inputmode="decimal" aria-label="Цена"><span class="line-sum">${money(it.qty * (parseNum(it.price) || 0))}</span></div></div>
           <button class="icon-btn" data-li="${i}" data-rm aria-label="Убрать">${ic('x')}</button></div>`;
@@ -992,15 +1062,17 @@
     const totals = () => {
       let sub = 0, cost = 0;
       for (const it of D.items) { const { p } = S.vmap.get(it.vid); sub += it.qty * (parseNum(it.price) || 0); cost += it.qty * p.cost; }
-      const disc = parseNum(D.discount) || 0, fee = parseNum(D.ship_fee) || 0, goods = sub - disc;
+      const disc = parseNum(D.discount) || 0, fee = parseNum(D.ship_fee) || 0, cash = S.set.bonus === 'cash', bon = cash ? Math.max(0, parseNum(D.bonus_used) || 0) : 0, goods = Math.max(0, sub - disc - bon);
+      const add = cash && (D.client.id || D.client.name || D.client.phone || D.client.insta) ? Math.floor((goods * bonusP()) / 100) : 0;
       $('.sb-sum', view).textContent = money(goods + fee);
-      $('.sb-prof', view).textContent = D.items.length ? `прибыль ${money(goods - cost)}${fee ? ` · с доставкой ${money(fee)}` : ''}` : '';
+      $('.sb-prof', view).textContent = D.items.length ? `прибыль ${money(goods - cost)}${fee ? ` · с доставкой ${money(fee)}` : ''}${bon ? ` · баллами ${num(bon)}` : ''}${add ? ` · +${add} баллов` : ''}` : '';
     };
     drawLines();
     Object.assign(S.acts, {
       add: () => pickProduct('Добавить в продажу', (p, v) => { addToDraft(p, v); drawLines(); }, { variants: true }),
       clear: async () => { if (D.items.length && !await ask('Очистить продажу?', 'Очистить', true)) return; S.draft = newDraft(); saveDraft(); render(); },
-      unlink: () => { delete D.client.id; saveDraft(); render(); },
+      unlink: () => { delete D.client.id; D.bonus_used = ''; saveDraft(); render(); },
+      scan: () => scanSheet({ title: 'Сканер — добавить в продажу', keep: true, onCode: (vid) => { const x = S.vmap.get(vid); if (!x) return 'Этого товара нет в Складе на этом телефоне'; addToDraft(x.p, x.v); drawLines(); return true; } }),
       go: (b) => submitSale(b, false),
     });
     let clients = S.clients;
@@ -1039,6 +1111,7 @@
       if (sg) {
         const x = clients.find((k) => k.id === +sg.dataset.cid);
         D.client = { id: x.id, name: x.name, phone: x.phone ? phoneRu(x.phone) : '', insta: x.insta ? '@' + x.insta : '', city: x.city, address: x.address };
+        D.bonus_used = '';
         saveDraft(); render(); return;
       }
       const b = e.target.closest('[data-li]');
@@ -1048,7 +1121,12 @@
       else if (b.dataset.q) D.items[i].qty = Math.max(1, D.items[i].qty + +b.dataset.q);
       saveDraft(); drawLines();
     };
-    void alive;
+    sellBonus(view, D, totals);
+    api('holds').then((d) => {
+      S.heldV = new Map();
+      for (const h of d.holds) { if (!S.heldV.has(h.variant_id)) S.heldV.set(h.variant_id, []); S.heldV.get(h.variant_id).push(h); }
+      if (alive() && D.items.length) drawLines();
+    }).catch(() => {});
   }
   async function submitSale(btn, allowMinus) {
     const D = S.draft;
@@ -1056,7 +1134,7 @@
     for (const it of D.items) if (Number.isNaN(parseNum(it.price))) { toast('Цена товара указана неверно', true); return; }
     const body = {
       items: D.items.map((i) => ({ variant_id: i.vid, qty: i.qty, price: parseNum(i.price) ?? 0 })),
-      client: D.client, ship: D.ship, ship_fee: D.ship_fee, discount: D.discount, pay: D.pay, paid: D.paid, day: D.day || today(), note: D.note, source: D.source, allow_minus: allowMinus,
+      client: D.client, ship: D.ship, ship_fee: D.ship_fee, discount: D.discount, pay: D.pay, paid: D.paid, day: D.day || today(), note: D.note, source: D.source, allow_minus: allowMinus, bonus_used: S.set.bonus === 'cash' ? D.bonus_used : 0, hold_id: D.hold_id || null,
     };
     let retry = false;
     await run(btn, async () => {
@@ -1086,7 +1164,7 @@
       <div class="oc-items muted">${o.items.map((i) => `${esc(i.name)}${vlabel(i) ? ' ' + esc(vlabel(i)) : ''}${i.qty > 1 ? ' ×' + i.qty : ''}`).join(', ')}</div></a>`;
   }
   async function ordersView(view, _, alive) {
-    top('Заказы', `<a class="btn primary sm" href="#/sell">${ic('plus')}<span>Продажа</span></a>`);
+    top('Заказы', `<a class="btn ghost sm lbl" href="#/ship">${ic('truck')}<span>Курьеру</span></a><a class="btn primary sm" href="#/sell">${ic('plus')}<span>Продажа</span></a>`);
     if (!S.orders) S.orders = (await api('orders?limit=2000')).orders;
     if (!alive()) return;
     const F = [['all', 'Все'], ['new', 'Новые'], ['sent', 'Отправлены'], ['done', 'Получены'], ['unpaid', 'Не оплачены'], ['dead', 'Отмены и возвраты']];
@@ -1123,8 +1201,10 @@
     const L = [`Здравствуйте${o.name ? ', ' + o.name : ''}! Ваш заказ №${o.id}:`];
     for (const i of o.items) L.push(`• ${i.name}${vlabel(i) ? ' (' + vlabel(i) + ')' : ''} — ${i.qty} шт × ${money(i.price)}`);
     if (o.discount) L.push(`Скидка: −${money(o.discount)}`);
+    if (o.bonus_used) L.push(`Оплачено баллами: −${money(o.bonus_used)}`);
     if (o.ship_fee || o.ship) L.push(`Доставка${o.ship ? ' (' + o.ship + ')' : ''}: ${o.ship_fee ? money(o.ship_fee) : 'бесплатно'}`);
     L.push(`Итого: ${money(orderTotal(o))}${o.paid ? ' — оплачено ✅' : ''}`);
+    if (o.bonus_add) L.push(`🎁 Начислено баллов: +${num(o.bonus_add)} — ими можно оплатить следующую покупку`);
     if (o.track) L.push(`Трек-номер: ${o.track}`);
     if (!o.paid && S.set.pay_info) L.push(`Оплата: ${S.set.pay_info.replace(/\n+/g, ', ')}`);
     L.push('', `Спасибо за покупку! ${S.set.name || ''}`.trim());
@@ -1156,15 +1236,18 @@
           <button class="btn" data-act="msg">${ic('copy')} Текст для клиента</button>
           ${o.client_id ? `<a class="btn ghost" href="#/c/${o.client_id}">${ic('users')} Карточка клиента</a>` : ''}
         </div></section>
+      ${o.status === 'done' ? '<section class="card" id="orv"><h3>Отзыв</h3><p class="muted small">Загрузка…</p></section>' : ''}
       <section class="card"><h3>Товары</h3>
         <div class="oitems">${o.items.map((i) => `<div class="oi"><a href="#/p/${i.product_id}">${thumb(S.pmap.get(i.product_id) || { name: i.name })}</a><span><b>${esc(i.name)}</b><small>${esc(vlabel(i))}</small></span><span class="num">${i.qty} × ${money(i.price)}</span></div>`).join('')}</div>
         <div class="sums">
           <div><span>Товары</span><b>${money(sub)}</b></div>
           ${o.discount ? `<div><span>Скидка</span><b>−${money(o.discount)}</b></div>` : ''}
+          ${o.bonus_used ? `<div><span>Баллами</span><b>−${money(o.bonus_used)}</b></div>` : ''}
           ${o.ship_fee ? `<div><span>Доставка</span><b>${money(o.ship_fee)}</b></div>` : ''}
           <div class="big"><span>Итого</span><b>${money(orderTotal(o))}</b></div>
           <div class="muted"><span>Себестоимость</span><b>${money(o.cost)}</b></div>
           <div><span>Прибыль</span><b class="${o.goods - o.cost < 0 ? 'neg' : 'pos'}">${money(o.goods - o.cost)}</b></div>
+          ${o.bonus_add ? `<div class="muted"><span>Начислено баллов</span><b>+${num(o.bonus_add)}</b></div>` : ''}
         </div></section>
       <section class="card"><h3>Доставка</h3><form class="form" data-s="of">
         <div class="grid2"><label class="fld"><span>Способ</span><select name="ship">${opt(ships, o.ship)}</select></label>
@@ -1189,7 +1272,10 @@
       S.orders = null; if ('status' in body) await loadProducts();
       toast(msg); render();
     });
-    view.onclick = (e) => { const s = e.target.closest('[data-st]'); if (s && s.dataset.st !== o.status) upd(s, { status: s.dataset.st }, `Статус: ${STATUS[s.dataset.st]}`); };
+    view.onclick = (e) => {
+      const rv = e.target.closest('[data-rvs]');
+      if (rv) { markSet('rv' + o.id); if (rv.dataset.copy) { copy(rv.dataset.copy); setTimeout(() => toast('Текст скопирован — вставьте его в Direct'), 50); } return; }
+      const s = e.target.closest('[data-st]'); if (s && s.dataset.st !== o.status) upd(s, { status: s.dataset.st }, `Статус: ${STATUS[s.dataset.st]}`); };
     view.onchange = (e) => { const k = e.target.dataset.o; if (k === 'pay' || k === 'source') upd(null, { [k]: e.target.value }, 'Сохранено'); };
     Object.assign(S.acts, {
       paid: (b) => upd(b, { paid: !o.paid }, o.paid ? 'Отмечено: не оплачено' : 'Оплата получена'),
@@ -1199,11 +1285,23 @@
       cancel: async (b) => { if (await ask('Отменить заказ? Товар вернётся на склад.', 'Отменить заказ', true)) upd(b, { status: 'cancel' }, 'Заказ отменён, товар на складе'); },
       ret: async (b) => { if (await ask('Покупатель вернул товар? Он вернётся на склад, деньги уйдут из выручки.', 'Оформить возврат', true)) upd(b, { status: 'return' }, 'Возврат оформлен'); },
       revive: (b) => upd(b, { status: 'new' }, 'Заказ восстановлен'),
+      rvadd: () => reviewForm(o, () => render()),
       odel: async (b) => {
         if (!await ask(`Удалить заказ №${o.id} совсем?${dead ? '' : ' Товар вернётся на склад.'}`, 'Удалить', true)) return;
         await run(b, async () => { await api('orders/' + o.id, null, 'DELETE'); S.orders = null; await loadProducts(); toast('Заказ удалён'); location.hash = '#/orders'; });
       },
     });
+    const rvb = $('#orv', view);
+    if (rvb) {
+      api('reviews').then(({ reviews }) => {
+        if (!alive()) return;
+        const r = reviews.find((x) => x.order_id === o.id), asked = marksGet()['rv' + o.id];
+        rvb.innerHTML = r ? `<div class="card-h"><h3>Отзыв</h3><a class="link" href="#/reviews">Все отзывы ${ic('right')}</a></div><p><span class="rv-st">${starsTxt(r.stars)}</span> ${r.text ? '«' + esc(r.text.slice(0, 200)) + '»' : 'скриншот сохранён'}</p>`
+          : `<h3>Отзыв</h3><p class="muted small">Заказ получен — самое время попросить отзыв. Сообщение уже готово.</p>
+            <div class="acts">${wa ? `<a class="btn" href="https://wa.me/${wa}?text=${encodeURIComponent(reviewMsg(o))}" target="_blank" rel="noopener" data-rvs>${ic('chat')} Попросить в WhatsApp</a>` : ''}${o.insta ? `<a class="btn" href="https://ig.me/m/${encodeURIComponent(o.insta)}" target="_blank" rel="noopener" data-rvs data-copy="${esc(reviewMsg(o))}">${ic('insta')} В Direct</a>` : ''}<button class="btn primary" data-act="rvadd">${ic('plus')} Добавить отзыв</button></div>
+            ${asked ? `<p class="ok-t small">Попросили ${dayRu(isoDay(new Date(asked)))}</p>` : ''}`;
+      }).catch(() => { rvb.hidden = true; });
+    }
   }
 
   // ---------- клиенты ----------
@@ -1238,7 +1336,8 @@
     view.innerHTML = `
       <div class="mini">
         <div><span>Заказов</span><b>${c.n}</b></div><div><span>Потратил</span><b>${money(c.spent)}</b></div>
-        <div><span>Средний чек</span><b>${money(c.n ? c.spent / c.n : 0)}</b></div><div><span>Последний заказ</span><b>${c.last ? dayRu(c.last) : '—'}</b></div></div>
+        <div><span>Средний чек</span><b>${money(c.n ? c.spent / c.n : 0)}</b></div><div><span>Последний заказ</span><b>${c.last ? dayRu(c.last) : '—'}</b></div>
+        ${S.set.bonus === 'cash' ? `<div><span>Бонусные баллы</span><b>${num(c.bonus || 0)}</b></div>` : S.set.bonus === 'nth' ? `<div><span>Скидка ${num(bonusP())}% на</span><b>${Math.ceil((c.n + 1) / bonusN()) * bonusN()}-й покупке</b></div>` : ''}</div>
       <div class="acts">${wa ? `<a class="btn" href="https://wa.me/${wa}" target="_blank" rel="noopener">${ic('chat')} WhatsApp</a><a class="btn" href="tel:+${wa}">${ic('phone')} Позвонить</a>` : ''}
         ${c.insta ? `<a class="btn" href="https://instagram.com/${encodeURIComponent(c.insta)}" target="_blank" rel="noopener">${ic('insta')} Профиль</a>` : ''}
         <button class="btn primary" data-act="sellto">${ic('bag')} Новая продажа</button></div>
@@ -1448,9 +1547,15 @@
   }
   function moreView(view) {
     top('Ещё');
-    const L = [['clients', 'users', 'Клиенты', 'кто покупает и сколько'], ['waits', 'clock', 'Ждут товар', 'кто ждёт размер — напомнить после прихода'], ['restock', 'cart', 'Закупка', 'что и сколько докупить'], ['reach', 'heart', 'Вернуть клиентов', 'давно не покупали, дни рождения'], ['calc', 'calc', 'Калькулятор закупки', 'юани и карго → себестоимость и цена'], ['ach', 'trophy', 'Достижения', 'рекорды, серии, салют за успехи'], ['report', 'chart', 'Отчёты', 'выручка, прибыль, итоги картинкой'], ['expenses', 'wallet', 'Расходы', 'реклама, аренда, упаковка'], ['settings', 'gear', 'Настройки', 'магазин, оплата, доставка, пароль']];
-    view.innerHTML = `<div class="more">${L.map(([h, i, t, s]) => `<a href="#/${h}" class="more-a">${ic(i)}<span><b>${t}</b><small>${s}</small></span>${ic('right')}</a>`).join('')}</div>`;
+    const G = [
+      ['Клиенты и заказы', [['clients', 'users', 'Клиенты', 'кто покупает и сколько'], ['holds', 'bookmark', 'Брони', 'что отложено и до какого числа'], ['ship', 'truck', 'Лист для курьера', 'адреса и деньги одним сообщением'], ['reviews', 'star', 'Отзывы', 'попросить, собрать, сторис из отзывов'], ['bonus', 'coin', 'Бонусы постоянным', 'каждая N-я покупка со скидкой или кешбэк'], ['waits', 'clock', 'Ждут товар', 'кто ждёт размер — напомнить после прихода'], ['reach', 'heart', 'Вернуть клиентов', 'давно не покупали, дни рождения']]],
+      ['Для Instagram', [['carousel', 'layers', 'Карусель для поста', 'товары в наличии — готовые картинки за минуту'], ['draw', 'dice', 'Розыгрыш', 'честный выбор победителя из комментариев'], ['mark', 'drop', 'Водяной знак', 'ваш @ник на фото — чтобы не воровали']]],
+      ['Склад', [['restock', 'cart', 'Закупка', 'что и сколько докупить'], ['labels', 'qr', 'QR-бирки и сканер', 'наклейки с ценой, товар по камере'], ['calc', 'calc', 'Калькулятор закупки', 'юани и карго → себестоимость и цена']]],
+      ['Итоги и настройки', [['report', 'chart', 'Отчёты', 'выручка, прибыль, итоги картинкой'], ['expenses', 'wallet', 'Расходы', 'реклама, аренда, упаковка'], ['ach', 'trophy', 'Достижения', 'рекорды, серии, салют за успехи'], ['settings', 'gear', 'Настройки', 'магазин, оплата, доставка, код']]],
+    ];
+    view.innerHTML = G.map(([h, L]) => `<h4 class="more-h">${h}</h4><div class="more">${L.map(([k, i, t, sub]) => `<a href="#/${k}" class="more-a">${ic(i)}<span><b>${t}</b><small>${sub}</small></span>${ic('right')}</a>`).join('')}</div>`).join('');
   }
+
 
   // ---------- скидка ----------
   const disc = (p) => (p.old_price > p.price && p.price > 0 ? Math.round((1 - p.price / p.old_price) * 100) : 0);
@@ -2024,6 +2129,7 @@
     y += 6; line(y); y += 60;
     row('Товары', money(sub), y); y += 54;
     if (o.discount) { row('Скидка', '−' + money(o.discount), y); y += 54; }
+    if (o.bonus_used) { row('Оплачено баллами', '−' + money(o.bonus_used), y); y += 54; }
     if (o.ship_fee || o.ship) { row(`Доставка${o.ship ? ' · ' + o.ship : ''}`, o.ship_fee ? money(o.ship_fee) : 'бесплатно', y); y += 54; }
     y += 14;
     g.textAlign = 'left'; g.fillStyle = '#1f1b17'; g.font = `800 46px ${FONT}`; g.fillText('Итого', X, y + 16);
@@ -2104,9 +2210,9 @@
   // ---------- написать клиенту: строка с готовым сообщением ----------
   const marksGet = () => { try { return JSON.parse(lsGet('sk_reach') || '{}'); } catch { return {}; } };
   const markSet = (k) => { const m = marksGet(); m[k] = Date.now(); lsSet('sk_reach', JSON.stringify(m)); };
-  function msgRow(c, msg, sub, key) {
+  function msgRow(c, msg, sub, key, href) {
     const wa = waNum(c.phone), nm = c.name || (c.insta ? '@' + c.insta : phoneRu(c.phone)), mk = marksGet()[key];
-    return `<div class="wt${mk ? ' done' : ''}" data-mk="${esc(key)}"><a href="#/c/${c.id}" class="av">${initials(nm)}</a>
+    return `<div class="wt${mk ? ' done' : ''}" data-mk="${esc(key)}"><a href="${href || '#/c/' + c.id}" class="av">${initials(nm)}</a>
       <div class="wt-b"><b>${esc(nm)}</b><small>${sub}</small>${mk ? `<small class="ok-t">написали ${dayRu(isoDay(new Date(mk)))}</small>` : ''}</div>
       <div class="wt-a">${wa ? `<a class="icon-btn wa" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" data-sent aria-label="Написать в WhatsApp">${ic('chat')}</a>` : ''}
         ${c.insta ? `<a class="icon-btn" href="https://ig.me/m/${encodeURIComponent(c.insta)}" target="_blank" rel="noopener" data-sent data-copy="${esc(msg)}" aria-label="Написать в Direct">${ic('insta')}</a>` : ''}</div></div>`;
@@ -2347,7 +2453,975 @@
       <p class="muted small">За новые достижения, выполненную цель и рекордный день Склад устроит салют сразу после продажи.</p>`;
   }
 
-  const VIEWS = { reach: reachView, calc: calcView, ach: achView, waits: waitsView, restock: restockView, '': homeView, products: productsView, p: productView, sell: sellView, orders: ordersView, o: orderView, clients: clientsView, c: clientView, report: reportView, expenses: expensesView, settings: settingsView, more: moreView };
+  // ================= розыгрыш, бонусы, карусель, водяной знак, сетка, курьер, отзывы, брони, QR, быстрое добавление =================
+  const rnd = (n) => { const lim = Math.floor(4294967296 / n) * n, a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; };
+  const lsJson = (k, def) => { try { return JSON.parse(lsGet(k) || 'null') ?? def; } catch { return def; } };
+  const shopTag = () => (S.set.insta ? '@' + S.set.insta : S.set.name || '');
+  const isNick = (n) => /^[a-z0-9._]+$/i.test(n);
+  const scripts = {};
+  const loadScript = (src) => scripts[src] || (scripts[src] = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = res;
+    s.onerror = () => { delete scripts[src]; s.remove(); rej(new Error('Не удалось загрузить — откройте Склад один раз с интернетом')); };
+    document.head.append(s);
+  }));
+  async function shareFiles(files) {
+    if (files.length === 1) return shareFile(files[0]);
+    if (navigator.canShare?.({ files })) {
+      try { await navigator.share({ files }); return true; } catch (e) { if (e.name === 'AbortError') return false; }
+    }
+    for (const f of files) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+      await new Promise((r) => setTimeout(r, 350));
+    }
+    return true;
+  }
+  function offerImages(files, title, hint = '', extra = '') {
+    if (files.length === 1) return offerImage(files[0], title, hint, extra);
+    const urls = files.map((f) => URL.createObjectURL(f));
+    const el = sheet(title, `<div class="shots">${urls.map((u, i) => `<img src="${u}" alt="Картинка ${i + 1}">`).join('')}</div>${hint ? `<p class="muted small">${hint}</p>` : ''}
+      <button class="btn primary wide" data-s="go">${ic('out')} ${navigator.canShare ? 'Отправить или сохранить' : 'Скачать'} · ${files.length} шт</button>${extra}`, { wide: true });
+    el.onclose = () => setTimeout(() => urls.forEach((u) => URL.revokeObjectURL(u)), 2000);
+    $('[data-s=go]', el).onclick = () => shareFiles(files);
+    return el;
+  }
+  const fileImg = (file) => new Promise((res, rej) => {
+    const u = URL.createObjectURL(file), i = new Image();
+    i.onload = () => res(i);
+    i.onerror = () => { URL.revokeObjectURL(u); rej(new Error('Не удалось открыть фото')); };
+    i.src = u;
+  });
+  const glowAt = (g, W, H, x, y, r, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); };
+  const toPng = (c, name) => new Promise((res, rej) => c.toBlob((b) => (b ? res(new File([b], name, { type: 'image/png' })) : rej(new Error('Не удалось сделать картинку'))), 'image/png'));
+  // карточка с тенью, повёрнутая вокруг центра
+  function tilt(g, cx, cy, a, fn) { g.save(); g.translate(cx, cy); g.rotate(a); fn(); g.restore(); }
+  function shadowCard(g, x, y, w, h, r) {
+    g.save(); g.shadowColor = 'rgba(40,0,50,.32)'; g.shadowBlur = 50; g.shadowOffsetY = 18; g.fillStyle = '#fff'; rr(g, x, y, w, h, r); g.fill(); g.restore();
+  }
+
+  // ---------- 1. розыгрыш: ники из комментариев → честный случайный выбор ----------
+  const NICK_STOP = new Set(['reply', 'replies', 'like', 'likes', 'liked', 'see', 'view', 'hide', 'translation', 'edited', 'author', 'pinned', 'more', 'follow', 'verified', 'ответить', 'нравится', 'ответы', 'перевод', 'автор', 'закреплено', 'показать', 'скрыть', 'ещё']);
+  const nickOk = (t) => /^[a-z0-9._]{2,30}$/i.test(t) && /[a-z]/i.test(t) && !NICK_STOP.has(t.toLowerCase()) && !/^\d+[a-z]{0,2}$/i.test(t);
+  function parseNicks(text) {
+    const own = String(S.set.insta || '').toLowerCase();
+    const L = String(text || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const toks = (l) => l.split(/[\s,;]+/).filter(Boolean).map((t) => t.replace(/^@+/, '').replace(/[:!?.,]+$/, ''));
+    // просто список ников — берём все; скопированные комментарии — только авторов (первое слово строки), отмеченных друзей (@…) не считаем
+    const pure = L.length && L.every((l) => /^[@a-z0-9._,;\s]+$/i.test(l) && toks(l).every(nickOk));
+    let out = pure ? L.flatMap(toks) : L.filter((l) => !l.startsWith('@')).map((l) => toks(l)[0] || '').filter(nickOk);
+    out = out.map((n) => n.toLowerCase()).filter((n) => n !== own);
+    // ни одного ника — значит вписали имена: каждая строка — участник
+    if (!out.length) out = L.filter((l) => l.length <= 40);
+    return out;
+  }
+  const uniqCI = (arr) => [...new Map(arr.map((n) => [n.toLowerCase(), n])).values()];
+  function spin(names, onWin) {
+    const ov = document.createElement('div');
+    ov.className = 'spin-ov';
+    ov.innerHTML = `<div class="spin-box"><div class="spin-shop">${esc(S.set.name || 'Розыгрыш')}</div><div class="spin-l">Выбираем победителя из ${names.length} ${plural(names.length, 'участника', 'участников', 'участников')}…</div>
+      <div class="spin-win"><span class="spin-name"></span></div><div class="spin-d">${new Date().toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</div>
+      <div class="spin-act" hidden>${names.length > 1 ? '<button class="btn light" data-s="again">Ещё победитель</button>' : ''}<button class="btn ghost-l" data-s="close">Готово</button></div></div>`;
+    document.body.append(ov); document.body.classList.add('locked');
+    const nameEl = $('.spin-name', ov), win = names[rnd(names.length)];
+    const show = (n) => { nameEl.textContent = (isNick(n) ? '@' : '') + n; nameEl.classList.remove('tk'); void nameEl.offsetWidth; nameEl.classList.add('tk'); };
+    const T = 5200, t0 = performance.now();
+    let next = 0;
+    const tick = (now) => {
+      if (!ov.isConnected) return;
+      const k = Math.min(1, (now - t0) / T);
+      if (k >= 1) {
+        show(win); ov.classList.add('won'); $('.spin-l', ov).textContent = '🎉 Победитель!';
+        $('.spin-act', ov).hidden = false; confetti(); onWin(win); return;
+      }
+      if (now >= next) { show(names[rnd(names.length)]); next = now + 45 + 430 * k * k * k; }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    const close = () => { ov.remove(); if (!$('.sheet-wrap')) document.body.classList.remove('locked'); };
+    ov.onclick = (e) => {
+      const b = e.target.closest('[data-s]');
+      if (!b) return;
+      close();
+      if (b.dataset.s === 'again') spin(names.filter((n) => n !== win), onWin);
+    };
+  }
+  function drawView(view) {
+    top('Розыгрыш');
+    const st = lsJson('sk_draw', { raw: [], uniq: true });
+    const save = () => lsSet('sk_draw', JSON.stringify(st));
+    const pool = () => (st.uniq ? uniqCI(st.raw) : st.raw);
+    view.innerHTML = `
+      <section class="hint-card">${ic('dice')}<div><b>Честный розыгрыш</b><p>Вставьте ники участников — Склад случайно выберет победителя. Перед стартом включите запись экрана (Пункт управления → ⏺) и выложите видео в сторис: все увидят, что выбор честный.</p></div></section>
+      <section class="card"><h3>Участники</h3>
+        <details class="how"><summary>Как быстро собрать ники из комментариев</summary><ol class="muted small">
+          <li>Сделайте скриншот комментариев под постом.</li>
+          <li>Откройте скриншот в «Фото», нажмите и подержите палец на тексте → «Выбрать все» → «Скопировать».</li>
+          <li>Вернитесь сюда, вставьте и нажмите «Добавить». Повторите для следующих скриншотов.</li></ol>
+          <p class="muted small">Склад сам возьмёт ники авторов комментариев, а отмеченных друзей (@…) пропустит. Лишнее уберите нажатием на ник.</p></details>
+        <textarea class="ig-text" rows="4" data-s="paste" placeholder="Вставьте комментарии или ники: @aigul, @dana…"></textarea>
+        <div class="acts"><button class="btn primary" data-act="dadd">${ic('plus')} Добавить</button>${navigator.clipboard?.readText ? `<button class="btn" data-act="dpaste">${ic('copy')} Вставить из буфера</button>` : ''}</div>
+      </section>
+      <section class="card"><div class="card-h"><h3 class="dcount"></h3><button class="link" data-act="dclr">Очистить</button></div>
+        <div class="chips nicks"></div>
+        <label class="check"><input type="checkbox" data-s="uniq" ${st.uniq ? 'checked' : ''}><span>Один человек — один шанс (повторные комментарии не считаются)</span></label>
+      </section>
+      <button class="btn primary wide big-go" data-act="dgo">${ic('dice')} Крутить барабан</button>
+      <section class="card" id="dhist" hidden></section>`;
+    const drawList = () => {
+      const m = new Map();
+      for (const n of st.raw) { const k = n.toLowerCase(); m.set(k, { n, c: (m.get(k)?.c || 0) + 1 }); }
+      const total = pool().length;
+      $('.dcount', view).textContent = total ? `${total} ${plural(total, 'участник', 'участника', 'участников')}` : 'Пока нет участников';
+      $('.nicks', view).innerHTML = [...m.values()].map(({ n, c }) => `<button class="chip nick" data-nk="${esc(n)}">${isNick(n) ? '@' : ''}${esc(n)}${c > 1 ? ` <small>· ${c}</small>` : ''}<span class="x" aria-label="Убрать">✕</span></button>`).join('') || '<span class="muted small">Добавьте ники выше</span>';
+      $('[data-act=dgo]', view).disabled = total < 2;
+      const H = lsJson('sk_draws', []), hb = $('#dhist', view);
+      hb.hidden = !H.length;
+      hb.innerHTML = `<h3>Прошлые розыгрыши</h3>${H.slice(0, 6).map((h) => `<div class="hist"><b>${isNick(h.w) ? '@' : ''}${esc(h.w)}</b><small class="muted">${new Date(h.at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · из ${h.n}</small></div>`).join('')}`;
+    };
+    drawList();
+    const add = (text) => {
+      const got = parseNicks(text);
+      if (!got.length) { toast('Не нашла ников — вставьте текст комментариев', true); return; }
+      st.raw.push(...got); save(); drawList();
+      $('[data-s=paste]', view).value = '';
+      toast(`Добавлено: ${got.length}`);
+    };
+    Object.assign(S.acts, {
+      dadd: () => add($('[data-s=paste]', view).value),
+      dpaste: async () => { try { add(await navigator.clipboard.readText()); } catch { toast('Нажмите в поле и выберите «Вставить»', true); } },
+      dclr: async () => { if (st.raw.length && await ask('Убрать всех участников?', 'Очистить', true)) { st.raw = []; save(); drawList(); } },
+      dgo: () => {
+        const names = pool();
+        if (names.length < 2) { toast('Нужно хотя бы 2 участника', true); return; }
+        spin(names, (w) => { const H = lsJson('sk_draws', []); H.unshift({ at: Date.now(), n: names.length, w }); lsSet('sk_draws', JSON.stringify(H.slice(0, 20))); drawList(); });
+      },
+    });
+    view.onclick = (e) => {
+      const c = e.target.closest('[data-nk]');
+      if (!c) return;
+      const k = c.dataset.nk.toLowerCase();
+      st.raw = st.raw.filter((n) => n.toLowerCase() !== k); save(); drawList();
+    };
+    view.onchange = (e) => { if (e.target.dataset.s === 'uniq') { st.uniq = e.target.checked; save(); drawList(); } };
+  }
+
+  // ---------- 2. бонусы постоянным: каждая N-я покупка со скидкой или кешбэк баллами ----------
+  const BONUS_T = [['', 'Выключены'], ['nth', 'Каждая N-я покупка со скидкой'], ['cash', 'Кешбэк баллами']];
+  const bonusN = () => Math.max(2, +S.set.bonus_n || 5), bonusP = () => +S.set.bonus_pct || 0;
+  async function bonusView(view, _, alive) {
+    top('Бонусы постоянным');
+    const cl = (S.clients = (await api('clients')).clients);
+    if (!alive()) return;
+    const s = S.set, N = bonusN(), P = bonusP(), mode = s.bonus || '';
+    const nm = (c) => c.name || (c.insta ? '@' + c.insta : phoneRu(c.phone));
+    let rows = '';
+    if (mode === 'nth') {
+      const L = cl.filter((c) => c.n > 0 && (c.phone || c.insta)).map((c) => ({ c, left: N - (c.n % N) })).sort((a, b) => a.left - b.left || b.c.n - a.c.n).slice(0, 60);
+      rows = L.map(({ c, left }) => msgRow(c, left === 1
+        ? `${c.name || 'Здравствуйте'}${c.name ? ', здравствуйте' : ''}! Ваша следующая покупка в ${shopTag() || 'нашем магазине'} — со скидкой ${num(P)}% 🎁 Будем рады вас видеть!`
+        : `${c.name || 'Здравствуйте'}${c.name ? ', здравствуйте' : ''}! Спасибо, что вы с нами 💕 Ещё ${left} ${plural(left, 'покупка', 'покупки', 'покупок')} — и скидка ${num(P)}% 🎁`,
+      `<span class="dots">${Array.from({ length: N }, (_, i) => `<i class="${i < c.n % N ? 'on' : ''}"></i>`).join('')}</span> ${left === 1 ? '<b class="ok-t">следующая со скидкой</b>' : `ещё ${left} до скидки`}`, `bn${c.id}-${c.n}`)).join('');
+    } else if (mode === 'cash') {
+      const L = cl.filter((c) => c.bonus > 0).sort((a, b) => b.bonus - a.bonus).slice(0, 60);
+      rows = L.map((c) => msgRow(c, `${c.name ? c.name + ', здравствуйте' : 'Здравствуйте'}! У вас ${num(c.bonus)} бонусных баллов в ${shopTag() || 'нашем магазине'} 🎁 Ими можно оплатить часть следующей покупки (1 балл = 1 ${cur()}).`,
+        `<b>${num(c.bonus)} баллов</b> · ${c.n} ${plural(c.n, 'покупка', 'покупки', 'покупок')}`, `bc${c.id}-${c.bonus}`)).join('');
+    }
+    view.innerHTML = `
+      <section class="card"><h3>Как поощрять</h3><form class="form" data-s="bf">
+        <div class="seg-v">${BONUS_T.map(([k, t]) => `<label class="seg-o"><input type="radio" name="bonus" value="${k}" ${mode === k ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>
+        <div class="grid2"><label class="fld" data-only="nth"><span>Каждая какая покупка</span><input name="bonus_n" inputmode="numeric" value="${N}"></label>
+          <label class="fld" data-only="nth cash"><span data-s="pl">Скидка, %</span><input name="bonus_pct" inputmode="decimal" value="${inNum(P)}"></label></div>
+        <p class="muted small bexp"></p>
+        <button class="btn primary" data-act="bsave">Сохранить</button></form></section>
+      ${mode ? `<section class="card"><h3>${mode === 'nth' ? 'Кто ближе к скидке' : 'У кого есть баллы'}</h3>${rows ? `<p class="muted small">Напомните — это лучший повод вернуться. Сообщение уже готово.</p><div class="wl bl">${rows}</div>` : '<p class="muted">Пока никого — бонусы появятся после продаж с именем, телефоном или Instagram клиента.</p>'}</section>` : ''}`;
+    const f = $('[data-s=bf]', view);
+    const sync = () => {
+      const m = f.querySelector('[name=bonus]:checked')?.value || '', n = Math.max(2, Math.round(parseNum(f.bonus_n.value) || 5)), p = parseNum(f.bonus_pct.value) || 0;
+      $$('[data-only]', f).forEach((x) => { x.hidden = !x.dataset.only.split(' ').includes(m); });
+      $('[data-s=pl]', f).textContent = m === 'cash' ? 'Кешбэк с покупки, %' : 'Скидка на неё, %';
+      $('.bexp', f).textContent = m === 'nth' ? `Каждая ${n}-я покупка клиента — со скидкой ${num(p)}%. При продаже Склад сам скажет: «Это ${n}-я покупка» — скидка подставится одним нажатием.`
+        : m === 'cash' ? `С каждой покупки клиенту начисляется ${num(p)}% баллами (1 балл = 1 ${cur()}). В следующий раз баллами можно оплатить часть покупки — при продаже Склад покажет баланс.`
+          : 'Бонусы помогают клиентам возвращаться снова. Выберите способ выше.';
+    };
+    sync();
+    f.oninput = f.onchange = sync;
+    if ($('.bl', view)) wireMsgs($('.bl', view));
+    S.acts.bsave = (b) => run(b, async () => {
+      S.set = (await api('settings', { bonus: f.querySelector('[name=bonus]:checked')?.value || '', bonus_n: f.bonus_n.value, bonus_pct: f.bonus_pct.value })).settings;
+      toast('Сохранено'); render();
+    });
+  }
+  // блок бонусов в продаже
+  async function sellBonus(view, D, totals) {
+    const box = $('.bonus-box', view), mode = S.set.bonus;
+    if (!box || !mode) return;
+    let c = null;
+    if (D.client.id) {
+      if (!S.clients) { try { S.clients = (await api('clients')).clients; } catch { /* */ } }
+      c = S.clients?.find((x) => x.id === D.client.id) || null;
+    }
+    if (!box.isConnected) return;
+    const N = bonusN(), P = bonusP();
+    if (mode === 'nth') {
+      if (!c) { box.hidden = true; return; }
+      const nth = (c.n + 1) % N === 0;
+      box.hidden = false;
+      box.innerHTML = nth ? `<div class="bonus-hit">${ic('gift')}<span><b>Это ${c.n + 1}-я покупка — скидка ${num(P)}%</b><small>бонус постоянному клиенту</small></span><button class="btn sm primary" data-act="bapply">Применить</button></div>`
+        : `<p class="muted small bonus-note">${ic('gift')} Покупок: ${c.n}. Скидка ${num(P)}% будет на ${Math.ceil((c.n + 1) / N) * N}-й.</p>`;
+      S.acts.bapply = () => {
+        const sub = D.items.reduce((a, it) => a + it.qty * (parseNum(it.price) || 0), 0);
+        D.discount = String(Math.round((sub * P) / 100)); saveDraft();
+        const inp = $('[data-d=discount]', view); if (inp) inp.value = D.discount;
+        totals(); toast(`Скидка ${num(P)}% применена`);
+      };
+      return;
+    }
+    const bal = c?.bonus || 0;
+    S.sellBal = bal;
+    if (bal <= 0) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = `<div class="bonus-hit">${ic('gift')}<span><b>У клиента ${num(bal)} баллов</b><small>можно оплатить ими часть покупки</small></span></div>
+      <div class="grid2"><label class="fld"><span>Списать баллов</span><input data-d="bonus_used" inputmode="decimal" value="${esc(D.bonus_used || '')}" placeholder="0"></label>
+        <div class="fld"><span>&nbsp;</span><button class="btn" data-act="bmax">Списать все</button></div></div>`;
+    S.acts.bmax = () => {
+      const sub = D.items.reduce((a, it) => a + it.qty * (parseNum(it.price) || 0), 0) - (parseNum(D.discount) || 0);
+      D.bonus_used = String(Math.max(0, Math.min(bal, Math.floor(sub)))); saveDraft();
+      const inp = $('[data-d=bonus_used]', view); if (inp) inp.value = D.bonus_used;
+      totals();
+    };
+  }
+
+  // ---------- 3. карусель для поста: 1080×1350, обложка, товары по 4 или по 1, «Как заказать» ----------
+  async function carCover(list, title) {
+    await fontsReady();
+    const W = 1080, H = 1350, [c, g] = canvas(W, H);
+    g.fillStyle = grad(g, 0, 0, W, H); g.fillRect(0, 0, W, H);
+    glowAt(g, W, H, W * 0.85, 180, 560, 0.24); glowAt(g, W, H, 120, H * 0.9, 620, 0.16);
+    const shop = (S.set.name || 'Склад').toUpperCase();
+    g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.88)'; fit(g, shop, W - 200, 34, 800); g.fillText(shop, W / 2, 112);
+    g.font = `800 112px ${FONT}`;
+    const tl = wrap(g, title, W - 140, 2);
+    let y = 250;
+    g.fillStyle = '#fff';
+    for (const l of tl) { fit(g, l, W - 140, 112); g.fillText(l, W / 2, y); y += 118; }
+    g.font = `600 38px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.9)';
+    g.fillText(`${list.length} ${plural(list.length, 'модель', 'модели', 'моделей')} · листайте →`, W / 2, y + 6);
+    const top3 = list.slice(0, 3), imgs = await Promise.all(top3.map((p) => loadImg(p.photo_url)));
+    const room = H - 60 - (y + 70), cy = y + 70 + room / 2;
+    const slots = top3.length === 1 ? [[0, 0, 600, 0]] : top3.length === 2 ? [[-215, 0.07, 500, 1], [215, -0.07, 500, 0]] : [[-268, -0.1, 420, 1], [268, 0.1, 420, 2], [0, 0, 530, 0]];
+    for (const [dx, a, w, i] of slots) {
+      const h = Math.min(Math.round(w * 1.3), room - (a ? 60 : 0)), p = top3[i];
+      tilt(g, W / 2 + dx, cy, a, () => {
+        shadowCard(g, -w / 2, -h / 2, w, h, 34);
+        photo(g, imgs[i], -w / 2 + 12, -h / 2 + 12, w - 24, h - 24, 26, p.name);
+        if (disc(p)) saleBadge(g, disc(p), w / 2 - 24, -h / 2 + 24, 34);
+      });
+    }
+    return toFile(c, `karusel-01.jpg`);
+  }
+  async function carGrid(items, start, page, pages, n) {
+    await fontsReady();
+    const W = 1080, H = 1350, [c, g] = canvas(W, H);
+    g.fillStyle = '#f7f1eb'; g.fillRect(0, 0, W, H);
+    g.fillStyle = grad(g, 0, 0, W, 110); g.fillRect(0, 0, W, 110);
+    const shop = S.set.name || 'Склад';
+    g.textAlign = 'left'; g.fillStyle = '#fff'; fit(g, shop, 700, 40); g.fillText(shop, 46, 70);
+    g.textAlign = 'right'; g.font = `700 30px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.88)'; g.fillText(`${page} / ${pages}`, W - 46, 68);
+    const imgs = await Promise.all(items.map((p) => loadImg(p.photo_url)));
+    const L = LAYOUT[Math.min(4, items.length)], AX = 30, AY = 130, AW = W - 60, AH = H - 130 - 30, GAP = 20, one = items.length === 1;
+    items.forEach((p, i) => {
+      const [fx, fy, fw, fh] = L[i], x = AX + fx * AW + GAP / 2, y = AY + fy * AH + GAP / 2, w = fw * AW - GAP, h = fh * AH - GAP;
+      const fs = one ? 64 : 40, cap = one ? 220 : 150;
+      g.save(); g.shadowColor = 'rgba(60,30,40,.16)'; g.shadowBlur = 30; g.shadowOffsetY = 10; g.fillStyle = '#fff'; rr(g, x, y, w, h, 28); g.fill(); g.restore();
+      photo(g, imgs[i], x + 10, y + 10, w - 20, h - cap - 10, 20, p.name);
+      const r = one ? 40 : 30, bx = x + 26 + r, by = y + 26 + r;
+      g.fillStyle = grad(g, bx - r, by - r, bx + r, by + r); g.beginPath(); g.arc(bx, by, r, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fff'; g.font = `800 ${Math.round(r * 1.05)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(start + i + 1), bx, by + 1); g.textBaseline = 'alphabetic';
+      if (disc(p)) saleBadge(g, disc(p), x + w - 24, y + 24, one ? 44 : 30);
+      const sz = uniq(inStockSizes(p).map((v) => v.size).filter(Boolean));
+      const cy0 = y + h - cap;
+      g.textAlign = 'left'; g.fillStyle = '#1f1b17'; g.font = `700 ${one ? 46 : 28}px ${FONT}`;
+      g.fillText(wrap(g, p.name, w - 44, 1)[0] || '', x + 22, cy0 + (one ? 62 : 40));
+      if (sz.length) { g.fillStyle = '#7b716a'; g.font = `600 ${one ? 32 : 23}px ${FONT}`; g.fillText(wrap(g, 'Размеры: ' + sz.join(' · '), w - 44, 1)[0], x + 22, cy0 + (one ? 112 : 76)); }
+      drawPrice(g, p, x + 22, y + h - (one ? 34 : 24), fs, 'left', '#a8435a');
+    });
+    return toFile(c, `karusel-${String(page).padStart(2, '0')}.jpg`);
+  }
+  async function carEnd(page) {
+    await fontsReady();
+    const W = 1080, H = 1350, [c, g] = canvas(W, H);
+    g.fillStyle = grad(g, 0, 0, W, H); g.fillRect(0, 0, W, H);
+    glowAt(g, W, H, 140, 160, 560, 0.2); glowAt(g, W, H, W - 100, H - 200, 620, 0.18);
+    g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = `800 96px ${FONT}`; g.fillText('Как заказать', W / 2, 220);
+    const wa = waNum(S.set.wa), ships = linesOf(S.set.ships).filter((x) => !/самовывоз/i.test(x)).slice(0, 3);
+    const steps = ['Выберите номер товара на фото', `Напишите номер и размер в Direct${wa ? ' или WhatsApp' : ''}`, ships.length ? `Доставка: ${ships.join(', ')}` : 'Отправим или отложим для вас'];
+    let y = 330;
+    g.font = `700 42px ${FONT}`;
+    for (let i = 0; i < steps.length; i++) {
+      const tl = wrap(g, steps[i], W - 420, 2), h = 70 + tl.length * 54;
+      g.fillStyle = 'rgba(255,255,255,.16)'; rr(g, 90, y, W - 180, h, 36); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(170, y + h / 2, 44, 0, Math.PI * 2); g.fill();
+      g.fillStyle = GRAD[1]; g.font = `800 46px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(i + 1), 170, y + h / 2 + 2); g.textBaseline = 'alphabetic';
+      g.fillStyle = '#fff'; g.font = `700 42px ${FONT}`; g.textAlign = 'left';
+      tl.forEach((l, k) => g.fillText(l, 250, y + h / 2 - ((tl.length - 1) * 54) / 2 + 15 + k * 54));
+      y += h + 30;
+    }
+    const contacts = [wa && `WhatsApp ${phoneRu(wa)}`, S.set.insta && '@' + S.set.insta].filter(Boolean);
+    y = Math.max(y + 40, H - 120 - contacts.length * 96);
+    for (const t of contacts) {
+      g.font = `800 44px ${FONT}`; const w = Math.min(W - 180, g.measureText(t).width + 100);
+      g.fillStyle = '#fff'; rr(g, (W - w) / 2, y, w, 80, 40); g.fill();
+      g.fillStyle = GRAD[1]; g.textAlign = 'center'; fit(g, t, w - 60, 44); g.fillText(t, W / 2, y + 55);
+      y += 96;
+    }
+    return toFile(c, `karusel-${String(page).padStart(2, '0')}.jpg`);
+  }
+  function carouselView(view) {
+    top('Карусель для поста');
+    const C = S.f.car || (S.f.car = { f: 'all', per: 4, cover: true, end: true });
+    const avail = S.products.filter((p) => !p.archived && p.qty > 0);
+    const cats = uniq(avail.map((p) => p.category).filter(Boolean)).sort((a, b) => a.localeCompare(b, 'ru'));
+    const NEW = Date.now() - 14 * 864e5;
+    const pick = () => avail.filter((p) => (C.f === 'all' ? true : C.f === 'new' ? p.created >= NEW : C.f === 'sale' ? disc(p) : p.category === C.f.slice(4))).sort((a, b) => b.created - a.created);
+    const defTitle = () => { const L = pick(); return C.f === 'new' ? 'Новинки' : C.f === 'sale' ? `Скидки до −${Math.max(0, ...L.map(disc))}%` : C.f.startsWith('cat:') ? C.f.slice(4) : 'В наличии'; };
+    const F = [['all', 'Всё в наличии'], ['new', 'Новинки за 2 недели'], ['sale', 'Со скидкой'], ...cats.map((k) => ['cat:' + k, k])];
+    view.innerHTML = avail.length ? `
+      <p class="muted small">Готовый пост-карусель из товаров в наличии: обложка, товары с номерами, ценами и размерами, в конце — как заказать. Instagram → «+» → «Публикация» → выберите картинки по порядку.</p>
+      <section class="card"><h3>Какие товары</h3><div class="chips">${F.map(([k, t]) => `<button class="chip${C.f === k ? ' on' : ''}" data-cf="${esc(k)}">${esc(t)}</button>`).join('')}</div></section>
+      <section class="card"><h3>Оформление</h3>
+        <div class="chips">${[[4, '4 товара на картинке'], [1, '1 товар на картинке']].map(([k, t]) => `<button class="chip${C.per === k ? ' on' : ''}" data-cper="${k}">${t}</button>`).join('')}</div>
+        <label class="check"><input type="checkbox" data-c="cover" ${C.cover ? 'checked' : ''}><span>Обложка с заголовком</span></label>
+        <label class="fld" data-s="tw"><span>Заголовок</span><input data-s="title" maxlength="40" placeholder="${esc(defTitle())}" value="${esc(C.title || '')}"></label>
+        <label class="check"><input type="checkbox" data-c="end" ${C.end ? 'checked' : ''}><span>Последняя картинка «Как заказать»</span></label>
+      </section>
+      <p class="muted car-sum"></p>
+      <button class="btn primary wide" data-act="cgo">${ic('layers')} Сделать карусель</button>` : `<div class="empty">${ic('layers')}<p>Нет товаров в наличии — добавьте товары, и здесь можно будет собрать пост.</p></div>`;
+    if (!avail.length) return;
+    const sum = () => {
+      const L = pick(), maxP = (20 - C.cover - C.end) * C.per, n = Math.min(L.length, maxP), slides = n ? Math.ceil(n / C.per) + C.cover + C.end : 0;
+      $('.car-sum', view).textContent = L.length ? `${n} ${plural(n, 'товар', 'товара', 'товаров')} → ${slides} ${plural(slides, 'картинка', 'картинки', 'картинок')}${L.length > n ? ` (в Instagram максимум 20 картинок, ещё ${L.length - n} не влезли)` : ''}` : 'Под этот выбор нет товаров в наличии';
+      $('[data-act=cgo]', view).disabled = !n;
+      $('[data-s=tw]', view).hidden = !C.cover;
+      $('[data-s=title]', view).placeholder = defTitle();
+    };
+    sum();
+    view.onclick = (e) => {
+      const f = e.target.closest('[data-cf]'), pr = e.target.closest('[data-cper]');
+      if (f) { C.f = f.dataset.cf; $$('[data-cf]', view).forEach((x) => x.classList.toggle('on', x === f)); sum(); }
+      if (pr) { C.per = +pr.dataset.cper; $$('[data-cper]', view).forEach((x) => x.classList.toggle('on', x === pr)); sum(); }
+    };
+    view.onchange = (e) => { if (e.target.dataset.c) { C[e.target.dataset.c] = e.target.checked; sum(); } };
+    view.oninput = (e) => { if (e.target.dataset.s === 'title') C.title = e.target.value; };
+    S.acts.cgo = (b) => run(b, async () => {
+      const L = pick().slice(0, (20 - C.cover - C.end) * C.per), title = (C.title || '').trim() || defTitle();
+      const chunks = [];
+      for (let i = 0; i < L.length; i += C.per) chunks.push(L.slice(i, i + C.per));
+      const pages = chunks.length + C.cover + C.end, files = [];
+      if (C.cover) files.push(await carCover(L, title));
+      for (let i = 0; i < chunks.length; i++) files.push(await carGrid(chunks[i], i * C.per, files.length + 1, pages, L.length));
+      if (C.end) files.push(await carEnd(files.length + 1));
+      const wa = waNum(S.set.wa);
+      const cap = [`✨ ${title}`, '', ...L.map((p, i) => { const sz = uniq(inStockSizes(p).map((v) => v.size).filter(Boolean)); return `${i + 1}. ${p.name} — ${priceTxt(p)}${sz.length ? ` (${sz.join(', ')})` : ''}`; }), '',
+        `📩 Пишите номер и размер в Direct${wa ? ` или WhatsApp wa.me/${wa}` : ''}`, S.set.insta ? '@' + S.set.insta : ''].join('\n').trim();
+      const el = offerImages(files, 'Карусель готова', IMG_HINT, `<label class="fld sel-txt"><span>Подпись к посту</span><textarea class="ig-text" rows="8">${esc(cap)}</textarea></label><button class="btn wide" data-s="copy">${ic('copy')} Скопировать подпись</button>`);
+      $('[data-s=copy]', el).onclick = () => copy($('textarea', el).value);
+    });
+  }
+
+  // ---------- 4. водяной знак на фото ----------
+  const markOpts = () => { const m = { text: '', pos: 'br', size: 1, op: 70, ...lsJson('sk_mark', {}) }; if (!m.text) m.text = shopTag(); return m; };
+  function drawMark(g, W, H, m) {
+    const t = String(m.text || '').trim();
+    if (!t) return;
+    const base = Math.min(W, H), fs = Math.max(12, Math.round(base * [0.034, 0.05, 0.072][m.size] * (m.pos === 'c' ? 1.5 : 1)));
+    g.save();
+    g.globalAlpha = m.op / 100; g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.font = `800 ${fs}px ${FONT}`;
+    g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = Math.round(fs / 3); g.shadowOffsetY = Math.max(1, Math.round(fs / 16));
+    if (m.pos === 'tile') {
+      g.translate(W / 2, H / 2); g.rotate(-Math.PI / 6); g.textAlign = 'center';
+      const tw = g.measureText(t).width + fs * 3, th = fs * 4, R = Math.hypot(W, H) / 2 + tw;
+      for (let y = -R, row = 0; y < R; y += th, row++) for (let x = -R + (row % 2) * (tw / 2); x < R; x += tw) g.fillText(t, x, y);
+    } else {
+      const pad = Math.round(base * 0.045);
+      g.textAlign = m.pos === 'br' ? 'right' : 'center';
+      g.fillText(t, m.pos === 'br' ? W - pad : W / 2, m.pos === 'c' ? H / 2 : H - pad - fs / 2);
+    }
+    g.restore();
+  }
+  async function markImage(img, m, name, max = 2048) {
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), W = Math.round(img.naturalWidth * k), H = Math.round(img.naturalHeight * k);
+    const [c, g] = canvas(W, H);
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(img, 0, 0, W, H);
+    drawMark(g, W, H, m);
+    return toFile(c, name);
+  }
+  function markView(view) {
+    top('Водяной знак');
+    const m = markOpts();
+    let files = [], first = null;
+    view.innerHTML = `
+      <p class="muted small">Подпишите фото своим @ником — так другие магазины не выдадут ваши фото за свои. Оригиналы в галерее не меняются: Склад сделает копии со знаком.</p>
+      <section class="card">
+        <label class="btn primary wide">${ic('image')} Выбрать фото из галереи<input type="file" accept="image/*" multiple hidden data-s="pick"></label>
+        <div class="mk-prev"><canvas width="900" height="900"></canvas><p class="muted small mk-n">Так будет выглядеть знак — выберите фото, чтобы увидеть на своём.</p></div></section>
+      <section class="card"><h3>Надпись</h3>
+        <label class="fld"><span>Текст</span><input data-m="text" value="${esc(m.text)}" maxlength="40" placeholder="@ваш_магазин"></label>
+        <div class="fld"><span>Где</span><div class="chips">${[['br', 'В углу'], ['bc', 'Внизу по центру'], ['c', 'По центру'], ['tile', 'Узор по всему фото']].map(([k, t]) => `<button class="chip${m.pos === k ? ' on' : ''}" data-mpos="${k}">${t}</button>`).join('')}</div></div>
+        <div class="fld"><span>Размер</span><div class="chips">${['Мелко', 'Средне', 'Крупно'].map((t, i) => `<button class="chip${m.size === i ? ' on' : ''}" data-msz="${i}">${t}</button>`).join('')}</div></div>
+        <label class="fld"><span>Заметность: <b class="mk-op">${m.op}%</b></span><input type="range" min="20" max="100" step="5" data-m="op" value="${m.op}"></label>
+      </section>
+      <button class="btn primary wide" data-act="mgo" disabled>${ic('out')} Сохранить фото со знаком</button>`;
+    const cv = $('.mk-prev canvas', view), g = cv.getContext('2d');
+    const save = () => lsSet('sk_mark', JSON.stringify(m));
+    const prev = () => {
+      if (first) { const k = Math.min(1, 900 / Math.max(first.naturalWidth, first.naturalHeight)); cv.width = Math.round(first.naturalWidth * k); cv.height = Math.round(first.naturalHeight * k); g.drawImage(first, 0, 0, cv.width, cv.height); } else {
+        cv.width = 900; cv.height = 900;
+        const gr = g.createLinearGradient(0, 0, 900, 900); gr.addColorStop(0, '#d9c7b8'); gr.addColorStop(1, '#8f7a8e'); g.fillStyle = gr; g.fillRect(0, 0, 900, 900);
+      }
+      drawMark(g, cv.width, cv.height, m);
+    };
+    fontsReady().then(prev);
+    view.onchange = async (e) => {
+      if (e.target.dataset.s !== 'pick') return;
+      files = [...e.target.files].slice(0, 30); e.target.value = '';
+      if (first) URL.revokeObjectURL(first.src);
+      first = null;
+      try { if (files[0]) first = await fileImg(files[0]); } catch (err) { toast(err.message, true); }
+      $('.mk-n', view).textContent = files.length ? `Выбрано фото: ${files.length}${files.length === 30 ? ' (максимум за раз)' : ''}` : '';
+      $('[data-act=mgo]', view).disabled = !files.length;
+      prev();
+    };
+    view.oninput = (e) => {
+      const k = e.target.dataset.m;
+      if (!k) return;
+      m[k] = k === 'op' ? +e.target.value : e.target.value;
+      if (k === 'op') $('.mk-op', view).textContent = m.op + '%';
+      save(); prev();
+    };
+    view.onclick = (e) => {
+      const p = e.target.closest('[data-mpos]'), z = e.target.closest('[data-msz]');
+      if (p) { m.pos = p.dataset.mpos; $$('[data-mpos]', view).forEach((x) => x.classList.toggle('on', x === p)); }
+      else if (z) { m.size = +z.dataset.msz; $$('[data-msz]', view).forEach((x) => x.classList.toggle('on', x === z)); }
+      else return;
+      save(); prev();
+    };
+    S.acts.mgo = (b) => run(b, async () => {
+      await fontsReady();
+      const out = [];
+      for (let i = 0; i < files.length; i++) {
+        b.lastChild.textContent = ` Готовлю ${i + 1} из ${files.length}…`;
+        const img = await fileImg(files[i]);
+        try { out.push(await markImage(img, m, `foto-${String(i + 1).padStart(2, '0')}.jpg`)); } finally { URL.revokeObjectURL(img.src); }
+      }
+      b.lastChild.textContent = ' Сохранить фото со знаком';
+      offerImages(out, 'Фото со знаком', IMG_HINT);
+    });
+  }
+  async function markProduct(p) {
+    await fontsReady();
+    const img = await loadImg(p.photo_url);
+    if (!img) throw new Error('У товара нет фото');
+    offerImage(await markImage(img, markOpts(), `foto-${p.id}.jpg`), 'Фото со знаком', `${IMG_HINT} Надпись и место меняются в «Ещё» → «Водяной знак».`);
+  }
+
+  // ---------- 5. размерная сетка ----------
+  const MEAS = [['g', 'Грудь'], ['t', 'Талия'], ['b', 'Бёдра'], ['l', 'Длина']];
+  const STD_RU = { 40: [80, 62, 88], 42: [84, 66, 92], 44: [88, 70, 96], 46: [92, 74, 100], 48: [96, 78, 104], 50: [100, 82, 108], 52: [104, 86, 112], 54: [108, 90, 116], 56: [112, 94, 120], 58: [116, 98, 124], 60: [120, 102, 128] };
+  const STD_INT = { XXS: 40, XS: 42, S: 44, M: 46, L: 48, XL: 50, XXL: 52, '2XL': 52, XXXL: 54, '3XL': 54, '4XL': 56 };
+  const stdOf = (s) => STD_RU[s] || STD_RU[STD_INT[String(s).trim().toUpperCase()]] || null;
+  const measOf = (p) => { try { const o = p?.measures ? JSON.parse(p.measures) : {}; return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
+  const measLine = (m) => MEAS.filter(([k]) => m?.[k]).map(([k, t]) => `${t.toLowerCase()} ${num(m[k])}`).join(', ');
+  const measSizes = (p) => { const M = measOf(p); return uniq(p.variants.map((v) => v.size)).filter((s) => s && M[s]); };
+  function measTable(p) {
+    const M = measOf(p), ss = measSizes(p), cols = MEAS.filter(([k]) => ss.some((s) => M[s][k]));
+    return `<div class="tbl-wrap"><table class="mx"><thead><tr><th>Размер</th>${cols.map(([, t]) => `<th>${t}</th>`).join('')}</tr></thead><tbody>${ss.map((s) => `<tr><th>${esc(s)}</th>${cols.map(([k]) => `<td>${M[s][k] ? num(M[s][k]) : '—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }
+  // самый маленький размер, где каждый обхват клиента не больше обмера (+1 см запаса)
+  function fitSize(p, body) {
+    const M = measOf(p), keys = ['g', 't', 'b'].filter((k) => body[k] && measSizes(p).some((s) => M[s][k]));
+    if (!keys.length) return null;
+    const rows = measSizes(p).map((s) => [s, M[s]]).sort((a, b) => keys.reduce((x, k) => x + (a[1][k] || 0) - (b[1][k] || 0), 0));
+    const fits = rows.filter(([, m]) => keys.every((k) => !m[k] || body[k] <= m[k] + 1));
+    return { size: fits[0]?.[0] || null, next: fits[1]?.[0] || null, max: rows[rows.length - 1][0] };
+  }
+  function fitSheet(p) {
+    const el = sheet('Подобрать размер', `<p class="muted small">Спросите у клиентки обхваты в сантиметрах — Склад сравнит их с сеткой «${esc(p.name)}».</p>
+      <div class="grid3 fit-in">${MEAS.slice(0, 3).map(([k, t]) => `<label class="fld"><span>${t}</span><input inputmode="decimal" data-b="${k}" placeholder="см"></label>`).join('')}</div><div class="fit-res"></div>`);
+    const calc = () => {
+      const body = {};
+      for (const i of $$('[data-b]', el)) { const n = parseNum(i.value); if (n > 0) body[i.dataset.b] = n; }
+      const r = fitSize(p, body), box = $('.fit-res', el);
+      if (!r) { box.innerHTML = '<p class="muted small">Введите хотя бы один обхват.</p>'; return; }
+      if (!r.size) { box.innerHTML = `<div class="fit-card bad"><small>Не подойдёт</small><b>больше ${esc(r.max)}</b><span>Предложите модель свободнее или другой размер под заказ.</span></div>`; return; }
+      const M = measOf(p), have = p.variants.filter((v) => v.size === r.size).reduce((a, v) => a + v.qty, 0);
+      const msg = `Вам подойдёт размер ${r.size} (${measLine(M[r.size])} см)${r.next ? `. Если любите посвободнее — ${r.next}` : ''} 😊`;
+      box.innerHTML = `<div class="fit-card"><small>Подойдёт размер</small><b>${esc(r.size)}</b><span>${esc(measLine(M[r.size]))} см</span>${r.next ? `<span class="muted">посвободнее — ${esc(r.next)}</span>` : ''}
+        <span class="stock ${stockCls(have)}">${have > 0 ? `в наличии ${have} шт` : 'нет в наличии'}</span></div>
+        <textarea class="ig-text" rows="3">${esc(msg)}</textarea><button class="btn wide" data-s="copy">${ic('copy')} Скопировать для клиента</button>`;
+      $('[data-s=copy]', box).onclick = () => copy($('textarea', box).value);
+    };
+    el.addEventListener('input', (e) => { if (e.target.dataset.b) calc(); });
+    calc();
+  }
+
+  // ---------- 6. лист для курьера ----------
+  function shipText(list) {
+    const L = [`🚚 Доставка ${dayRu(today())} — ${list.length} ${plural(list.length, 'заказ', 'заказа', 'заказов')}`, ''];
+    let take = 0;
+    list.forEach((o, i) => {
+      const due = o.paid ? 0 : orderTotal(o);
+      take += due;
+      L.push(`${i + 1}) №${o.id} ${who(o)}${o.phone ? ', ' + phoneRu(o.phone) : ''}`);
+      const addr = [o.city, o.address].filter(Boolean).join(', ');
+      if (addr) L.push(`📍 ${addr}`);
+      L.push(`📦 ${o.items.map((it) => `${it.name}${vlabel(it) ? ' (' + vlabel(it) + ')' : ''}${it.qty > 1 ? ' ×' + it.qty : ''}`).join(', ')}`);
+      L.push(due ? `💰 Взять: ${money(due)}` : '✅ Оплачено');
+      if (o.note) L.push(`💬 ${o.note}`);
+      L.push('');
+    });
+    L.push(`Итого взять: ${money(take)}`);
+    return L.join('\n');
+  }
+  async function shipView(view, _, alive) {
+    top('Лист для курьера', '', '#/orders');
+    if (!S.orders) S.orders = (await api('orders?limit=2000')).orders;
+    if (!alive()) return;
+    const all = S.orders.filter((o) => o.status === 'new').sort((a, b) => a.id - b.id);
+    if (!all.length) { view.innerHTML = `<div class="empty">${ic('truck')}<p>Нет заказов к отправке — все уже отправлены.</p><a class="btn" href="#/orders">К заказам</a></div>`; return; }
+    const ships = uniq(all.map((o) => o.ship || ''));
+    if (S.f.shf === undefined || (S.f.shf !== 'all' && !ships.includes(S.f.shf))) S.f.shf = 'all';
+    const off = S.shipOff || (S.shipOff = new Set());
+    view.innerHTML = `
+      <p class="muted small">Заказы со статусом «Принят» — ещё не отправлены. Отметьте, какие отдаёте курьеру, и отправьте ему список одним сообщением: адреса, телефоны и сколько взять денег.</p>
+      ${ships.length > 1 ? `<div class="chips">${[['all', 'Все'], ...ships.map((s) => [s, s || 'Способ не указан'])].map(([k, t]) => `<button class="chip${S.f.shf === k ? ' on' : ''}" data-shf="${esc(k)}">${esc(t)}</button>`).join('')}</div>` : ''}
+      <div class="shl"></div>
+      <section class="card"><label class="fld"><span>WhatsApp курьера</span><input data-s="cour" inputmode="tel" value="${esc(S.set.courier || '')}" placeholder="0555 123 456" maxlength="30"></label>
+        <div class="ship-sum"></div>
+        <div class="acts"><a class="btn primary" data-s="wa" href="https://wa.me/" target="_blank" rel="noopener">${ic('chat')} Отправить курьеру</a><button class="btn" data-act="shcopy">${ic('copy')} Скопировать</button><button class="btn" data-act="shsent">${ic('truck')} Отметить «Отправлен»</button></div>
+      </section>`;
+    const vis = () => all.filter((o) => S.f.shf === 'all' || (o.ship || '') === S.f.shf);
+    const chosen = () => vis().filter((o) => !off.has(o.id));
+    const draw = () => {
+      $('.shl', view).innerHTML = vis().map((o) => `<label class="shrow card"><input type="checkbox" data-oid="${o.id}" ${off.has(o.id) ? '' : 'checked'}>
+        <span class="shb"><b>№${o.id} · ${esc(who(o))}</b><small>${esc([phoneRu(o.phone), [o.city, o.address].filter(Boolean).join(', ')].filter(Boolean).join(' · ') || 'адрес не указан')}</small>
+        <small>${esc(o.items.map((it) => `${it.name}${vlabel(it) ? ' ' + vlabel(it) : ''}${it.qty > 1 ? ' ×' + it.qty : ''}`).join(', '))}</small></span>
+        <span class="shs">${o.paid ? '<span class="pill st-done">оплачено</span>' : `<b>${money(orderTotal(o))}</b><small>взять</small>`}</span></label>`).join('');
+      const L = chosen(), take = L.reduce((a, o) => a + (o.paid ? 0 : orderTotal(o)), 0);
+      $('.ship-sum', view).innerHTML = `<div class="mini"><div><span>Заказов</span><b>${L.length}</b></div><div><span>Взять денег</span><b>${money(take)}</b></div></div>`;
+      $('[data-s=wa]', view).href = `https://wa.me/${waNum($('[data-s=cour]', view).value) || ''}?text=${encodeURIComponent(shipText(L))}`;
+    };
+    draw();
+    view.onclick = (e) => {
+      const c = e.target.closest('[data-shf]');
+      if (c) { S.f.shf = c.dataset.shf; $$('[data-shf]', view).forEach((x) => x.classList.toggle('on', x === c)); draw(); return; }
+      const w = e.target.closest('[data-s=wa]');
+      if (w && !chosen().length) { e.preventDefault(); toast('Отметьте хотя бы один заказ', true); }
+    };
+    view.onchange = (e) => {
+      const t = e.target;
+      if (t.dataset.oid) { if (t.checked) off.delete(+t.dataset.oid); else off.add(+t.dataset.oid); draw(); }
+      if (t.dataset.s === 'cour') { api('settings', { courier: t.value }).then((d) => { S.set = d.settings; }).catch(() => {}); draw(); }
+    };
+    view.oninput = (e) => { if (e.target.dataset.s === 'cour') draw(); };
+    Object.assign(S.acts, {
+      shcopy: () => { if (!chosen().length) { toast('Отметьте хотя бы один заказ', true); return; } copy(shipText(chosen())); },
+      shsent: async (b) => {
+        const L = chosen();
+        if (!L.length) { toast('Отметьте хотя бы один заказ', true); return; }
+        if (!await ask(`Отметить ${L.length} ${plural(L.length, 'заказ', 'заказа', 'заказов')} как «Отправлен»?`, 'Отметить')) return;
+        await run(b, async () => { for (const o of L) await api('orders/' + o.id, { status: 'sent' }); S.orders = null; toast('Отмечено: отправлены'); render(); });
+      },
+    });
+  }
+
+  // ---------- 7. отзывы: попросить, собрать скриншоты, сторис из отзывов ----------
+  const reviewMsg = (o) => { const it = o.items?.[0]?.name; return `${o.name ? o.name + ', з' : 'З'}дравствуйте! Спасибо, что выбрали ${S.set.name || 'нас'} 💕 Как вам ${it ? `«${it}»` : 'покупка'}? Будем очень рады короткому отзыву и фото в образе — это помогает другим покупательницам 🙏`; };
+  const starsTxt = (n) => '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n);
+  function reviewForm(o, after) {
+    const recent = uniq([...(o ? [o] : []), ...(S.orders || []).filter((x) => x.status === 'done').slice(0, 40)]);
+    const st = { photo: null, stars: 5 };
+    const el = sheet('Новый отзыв', `<form class="form" novalidate>
+      <label class="rv-pick"><span class="rv-ph">${ic('image')}<span>Скриншот отзыва</span></span><input type="file" accept="image/*" hidden></label>
+      <label class="fld"><span>Или текст отзыва</span><textarea name="text" rows="3" maxlength="1000" placeholder="Платье село идеально, спасибо!"></textarea></label>
+      <div class="fld"><span>Оценка</span><div class="stars-in">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-star="${n}" class="on" aria-label="${n}">★</button>`).join('')}</div></div>
+      <div class="grid2"><label class="fld"><span>Заказ</span><select name="order_id"><option value="">Не выбран</option>${recent.map((x) => `<option value="${x.id}"${o && o.id === x.id ? ' selected' : ''}>№${x.id} · ${esc(who(x))}</option>`).join('')}</select></label>
+        <label class="fld"><span>Имя</span><input name="name" maxlength="80" value="${esc(o ? who(o) : '')}"></label></div>
+      <button class="btn primary wide" data-s="save">Сохранить отзыв</button></form>`);
+    const f = $('form', el);
+    f.onsubmit = (e) => e.preventDefault();
+    el.addEventListener('click', (e) => {
+      const s = e.target.closest('[data-star]');
+      if (s) { st.stars = +s.dataset.star; $$('[data-star]', el).forEach((x) => x.classList.toggle('on', +x.dataset.star <= st.stars)); }
+    });
+    el.addEventListener('change', async (e) => {
+      if (e.target.name === 'order_id') { const x = recent.find((r) => r.id === +e.target.value); if (x && !f.name.value) f.name.value = who(x); }
+      if (e.target.type === 'file' && e.target.files[0]) {
+        try { st.photo = await compress(e.target.files[0], 1800); $('.rv-ph', el).innerHTML = `<img src="${st.photo}" alt="">`; } catch (err) { toast(err.message, true); }
+      }
+    });
+    $('[data-s=save]', el).onclick = (e) => run(e.currentTarget, async () => {
+      if (!st.photo && !f.text.value.trim()) throw new Error('Добавьте скриншот или текст отзыва');
+      await api('reviews', { photo: st.photo, text: f.text.value, stars: st.stars, order_id: f.order_id.value || null, name: f.name.value });
+      el.close(); toast('Отзыв сохранён'); after?.();
+    });
+  }
+  async function reviewsStory(list) {
+    await fontsReady();
+    const W = 1080, H = 1920, [c, g] = canvas(W, H);
+    g.fillStyle = grad(g, 0, 0, W, H); g.fillRect(0, 0, W, H);
+    glowAt(g, W, H, W * 0.85, 260, 560, 0.24); glowAt(g, W, H, 120, H * 0.85, 640, 0.15);
+    const shop = S.set.name || 'Склад';
+    g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.88)'; fit(g, shop.toUpperCase(), W - 200, 36, 800); g.fillText(shop.toUpperCase(), W / 2, 250);
+    g.fillStyle = '#fff'; g.font = `800 78px ${FONT}`;
+    ['Отзывы наших', 'покупательниц 💕'].forEach((l, i) => g.fillText(l, W / 2, 360 + i * 88));
+    const imgs = await Promise.all(list.map((r) => loadImg(r.photo_url)));
+    const n = list.length, X0 = 70, XW = W - 140, Y0 = 540, YH = H - 200 - 540, G = 34, hw = (XW - G) / 2;
+    // 1 — во всю ширину; 2 — две колонки; 3 — слева один, справа два друг под другом
+    const boxes = n === 1 ? [[X0, Y0, XW, YH]] : n === 2 ? [[X0, Y0, hw, YH], [X0 + hw + G, Y0, hw, YH]]
+      : [[X0, Y0, hw, YH], [X0 + hw + G, Y0, hw, (YH - G) / 2], [X0 + hw + G, Y0 + (YH + G) / 2, hw, (YH - G) / 2]];
+    const tilts = n === 1 ? [0] : [-0.022, 0.022, -0.014];
+    list.forEach((r, i) => {
+      const [bx, by, bw, bh] = boxes[i], img = imgs[i];
+      tilt(g, bx + bw / 2, by + bh / 2, tilts[i], () => {
+        if (img) {
+          const k = Math.min((bw - 32) / img.naturalWidth, (bh - 32) / img.naturalHeight), w = img.naturalWidth * k + 32, h = img.naturalHeight * k + 32;
+          shadowCard(g, -w / 2, -h / 2, w, h, 30);
+          g.save(); rr(g, -w / 2 + 16, -h / 2 + 16, w - 32, h - 32, 18); g.clip(); g.drawImage(img, -w / 2 + 16, -h / 2 + 16, w - 32, h - 32); g.restore();
+          return;
+        }
+        const fs = bw > 600 ? 48 : 34, lh = fs * 1.3, pad = bw > 600 ? 50 : 34;
+        g.font = `600 ${fs}px ${FONT}`;
+        const tl = wrap(g, `«${r.text}»`, bw - pad * 2, Math.max(2, Math.floor((bh - 190) / lh))), h = Math.min(bh, 110 + fs + tl.length * lh + (r.name ? 70 : 20));
+        shadowCard(g, -bw / 2, -h / 2, bw, h, 34);
+        g.textAlign = 'left'; g.fillStyle = '#f2b51b'; g.font = `800 ${fs}px ${FONT}`; g.fillText(starsTxt(r.stars), -bw / 2 + pad, -h / 2 + 40 + fs);
+        g.fillStyle = '#1f1b17'; g.font = `600 ${fs}px ${FONT}`;
+        tl.forEach((l, k) => g.fillText(l, -bw / 2 + pad, -h / 2 + 80 + fs * 2 + k * lh));
+        if (r.name) { g.fillStyle = '#7b716a'; g.font = `700 ${Math.round(fs * 0.8)}px ${FONT}`; g.fillText('— ' + r.name, -bw / 2 + pad, h / 2 - 36); }
+      });
+    });
+    const foot = S.set.insta ? '@' + S.set.insta : waNum(S.set.wa) ? phoneRu(waNum(S.set.wa)) : '';
+    if (foot) { g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = `700 40px ${FONT}`; g.fillText(foot, W / 2, H - 110); }
+    return toFile(c, `otzyvy-${today()}.jpg`);
+  }
+  async function reviewsView(view, _, alive) {
+    top('Отзывы', `<button class="btn primary sm lbl" data-act="radd">${ic('plus')}<span>Отзыв</span></button>`);
+    const [{ reviews: R }] = await Promise.all([api('reviews'), api('orders?limit=2000').then((d) => { S.orders = d.orders; })]);
+    if (!alive()) return;
+    const has = new Set(R.map((r) => r.order_id).filter(Boolean)), since = Date.now() - 30 * 864e5;
+    const askL = S.orders.filter((o) => o.status === 'done' && o.updated >= since && !has.has(o.id) && (o.phone || o.insta));
+    const sel = new Set();
+    view.innerHTML = `
+      ${askL.length ? `<section class="card"><h3>Попросить отзыв</h3><p class="muted small">Эти покупательницы недавно получили заказ. Сообщение уже готово — нажмите WhatsApp или Direct.</p>
+        <div class="wl rv-ask">${askL.slice(0, 30).map((o) => msgRow({ id: o.client_id, name: o.name, phone: o.phone, insta: o.insta }, reviewMsg(o), `заказ №${o.id} · ${esc(o.items.map((i) => i.name).join(', '))}`, 'rv' + o.id, '#/o/' + o.id)).join('')}</div></section>` : ''}
+      <section class="card"><div class="card-h"><h3>Галерея отзывов</h3>${R.length ? `<button class="btn sm" data-act="rstory">${ic('image')} Сторис из отзывов</button>` : ''}</div>
+        ${R.length ? `<p class="muted small">Отметьте 1–3 отзыва галочкой и нажмите «Сторис из отзывов». Без отметок возьмутся три последних.</p>
+        <div class="rv-grid">${R.map((r) => `<div class="rv" data-rv="${r.id}" role="button" tabindex="0">${r.photo_url ? `<img src="${esc(r.photo_url)}" alt="Отзыв">` : `<span class="rv-q">«${esc(r.text.slice(0, 160))}»</span>`}
+          <span class="rv-m"><span class="rv-st">${starsTxt(r.stars)}</span><small>${esc(r.name || '')}${r.name ? ' · ' : ''}${dayRu(r.day)}</small></span><button class="rv-ck" data-ck="${r.id}" aria-label="Выбрать для сторис">${ic('check')}</button></div>`).join('')}</div>`
+        : `<div class="empty">${ic('star')}<p>Отзывов пока нет. Когда клиентка пришлёт отзыв в Direct или WhatsApp — сделайте скриншот и добавьте его сюда.</p><button class="btn primary" data-act="radd">${ic('plus')} Добавить отзыв</button></div>`}
+      </section>`;
+    if ($('.rv-ask', view)) wireMsgs($('.rv-ask', view));
+    const story = (list) => run(null, async () => offerImage(await reviewsStory(list), 'Сторис из отзывов', IMG_HINT));
+    view.addEventListener('click', (e) => {
+      const ck = e.target.closest('[data-ck]');
+      if (ck) {
+        const id = +ck.dataset.ck;
+        if (sel.has(id)) sel.delete(id); else if (sel.size < 3) sel.add(id); else { toast('В сторис влезает 3 отзыва', true); return; }
+        ck.closest('.rv').classList.toggle('on', sel.has(id));
+        return;
+      }
+      const c = e.target.closest('[data-rv]');
+      if (!c) return;
+      const r = R.find((x) => x.id === +c.dataset.rv);
+      const el = sheet('Отзыв', `${r.photo_url ? `<img class="shot" src="${esc(r.photo_url)}" alt="Отзыв">` : ''}${r.text ? `<p class="rv-text">«${esc(r.text)}»</p>` : ''}
+        <p class="muted"><span class="rv-st">${starsTxt(r.stars)}</span> ${esc(r.name || '')} · ${dayRu(r.day)}${r.order_id ? ` · <a class="link" href="#/o/${r.order_id}">заказ №${r.order_id}</a>` : ''}</p>
+        <div class="acts"><button class="btn primary" data-s="st">${ic('image')} Сторис из этого отзыва</button><button class="btn ghost danger-t" data-s="del">${ic('trash')} Удалить</button></div>`, { wide: true });
+      $('[data-s=st]', el).onclick = () => { el.close(); story([r]); };
+      $('[data-s=del]', el).onclick = async () => {
+        if (!await ask('Удалить отзыв?', 'Удалить', true)) return;
+        await run(null, async () => { await api('reviews/' + r.id, null, 'DELETE'); el.close(); toast('Отзыв удалён'); render(); });
+      };
+    });
+    Object.assign(S.acts, {
+      radd: () => reviewForm(null, () => render()),
+      rstory: () => story(sel.size ? R.filter((r) => sel.has(r.id)) : R.slice(0, 3)),
+    });
+  }
+
+  // ---------- 8. брони «отложите мне» ----------
+  const holdMsg = (h) => `${h.name ? h.name + ', з' : 'З'}дравствуйте! Напоминаю: «${h.product}»${vlabel(h) ? ' (' + vlabel(h) + ')' : ''} отложен для вас до ${dayRu(h.until)}. Когда вам удобно забрать или оформить доставку? 😊`;
+  const holdLeft = (h, t) => Math.round((new Date(h.until + 'T12:00') - new Date(t + 'T12:00')) / 864e5);
+  function holdRow(h, t, product = true) {
+    const left = holdLeft(h, t), nm = h.name || (h.insta ? '@' + h.insta : phoneRu(h.phone)), wa = waNum(h.phone);
+    const when = left < 0 ? `<span class="neg">срок вышел ${dayRu(h.until)}</span>` : left === 0 ? '<span class="warn-t">сегодня последний день</span>' : `до ${dayRu(h.until)}`;
+    return `<div class="wt hd${left < 0 ? ' late' : ''}">${product ? `<a href="#/p/${h.product_id}">${thumb({ photo_url: h.photo_url, name: h.product })}</a>` : `<span class="av">${initials(nm)}</span>`}
+      <div class="wt-b"><b>${esc(product ? h.product : nm)}</b><small>${esc([product ? nm : '', vlabel(h), h.qty > 1 ? h.qty + ' шт' : ''].filter(Boolean).join(' · '))}</small><small>${when}${h.note ? ' · ' + esc(h.note) : ''}</small></div>
+      <div class="wt-a">${wa ? `<a class="icon-btn wa" href="https://wa.me/${wa}?text=${encodeURIComponent(holdMsg(h))}" target="_blank" rel="noopener" aria-label="Напомнить в WhatsApp">${ic('chat')}</a>` : ''}${h.insta ? `<a class="icon-btn" href="https://ig.me/m/${encodeURIComponent(h.insta)}" target="_blank" rel="noopener" data-hcopy="${esc(holdMsg(h))}" aria-label="Напомнить в Direct">${ic('insta')}</a>` : ''}
+        <button class="icon-btn" data-hm="${h.id}" aria-label="Действия с бронью">${ic('more')}</button></div></div>`;
+  }
+  function wireHolds(box, list, t, after) {
+    box.onclick = (e) => {
+      const c = e.target.closest('[data-hcopy]');
+      if (c) { copy(c.dataset.hcopy); setTimeout(() => toast('Текст скопирован — вставьте его в Direct'), 50); return; }
+      const m = e.target.closest('[data-hm]');
+      if (m) holdActions(list.find((h) => h.id === +m.dataset.hm), t, after);
+    };
+  }
+  function holdActions(h, t, after) {
+    const el = sheet('Бронь', `<p><b>${esc(h.product)}</b>${vlabel(h) ? ' · ' + esc(vlabel(h)) : ''}<br><span class="muted">${esc(h.name || (h.insta && '@' + h.insta) || phoneRu(h.phone))} · до ${dayRu(h.until)}</span></p>
+      <div class="col-btns"><button class="btn primary" data-s="sell">${ic('bag')} Оформить продажу</button><button class="btn" data-s="d1">Продлить на 1 день</button><button class="btn" data-s="d3">Продлить на 3 дня</button><button class="btn ghost danger-t" data-s="off">${ic('x')} Снять бронь</button></div>`);
+    el.onclick = async (e) => {
+      const b = e.target.closest('[data-s]');
+      if (!b) return;
+      const k = b.dataset.s;
+      if (k === 'sell') {
+        const p = S.pmap.get(h.product_id), v = p?.variants.find((x) => x.id === h.variant_id);
+        if (!p || !v) { toast('Этого размера больше нет в товаре', true); return; }
+        if (S.draft.items.length && !await ask('В продаже уже есть товары. Начать новую продажу для брони?', 'Начать')) return;
+        S.draft = { ...newDraft(), items: [{ vid: v.id, qty: h.qty, price: p.price }], client: { id: h.client_id || undefined, name: h.name, phone: h.phone ? phoneRu(h.phone) : '', insta: h.insta ? '@' + h.insta : '' }, hold_id: h.id };
+        saveDraft(); el.close(); location.hash = '#/sell';
+        return;
+      }
+      const body = k === 'off' ? { done: 2 } : { days: Math.max(0, holdLeft(h, t)) + (k === 'd1' ? 1 : 3) };
+      await run(b, async () => { await api('holds/' + h.id, body); el.close(); toast(k === 'off' ? 'Бронь снята' : 'Бронь продлена'); after(); });
+    };
+  }
+  function addHoldSheet(p, after, vid0) {
+    const vs = p.variants, first = vid0 || (vs.find((v) => v.qty > 0) || vs[0]).id;
+    const st = { vid: first, days: 2 };
+    const el = sheet('Отложить для клиента', `<form class="form" novalidate>
+      <p class="muted small">${esc(p.name)}. Бронь не списывает товар со склада — Склад покажет, что он отложен, а когда срок выйдет, напомнит написать клиенту.</p>
+      ${vs.length > 1 || vlabel(vs[0]) ? `<div class="fld"><span>Размер / цвет</span><div class="chips">${vs.map((v) => `<button type="button" class="chip${v.id === first ? ' on' : ''}" data-hv="${v.id}">${esc(vlabel(v) || 'без размера')} <small>${v.qty} шт</small></button>`).join('')}</div></div>` : ''}
+      <div class="grid2"><label class="fld"><span>Имя</span><input name="name" maxlength="80"></label><label class="fld"><span>Телефон / WhatsApp</span><input name="phone" inputmode="tel" maxlength="20"></label></div>
+      <label class="fld"><span>Instagram</span><input name="insta" placeholder="@ник" maxlength="60"></label>
+      <div class="fld"><span>На сколько</span><div class="chips">${[[0, 'до вечера'], [1, '1 день'], [2, '2 дня'], [3, '3 дня'], [7, 'неделя']].map(([d, t]) => `<button type="button" class="chip${d === 2 ? ' on' : ''}" data-hd="${d}">${t}</button>`).join('')}</div></div>
+      <label class="fld"><span>Заметка</span><input name="note" maxlength="300" placeholder="Например: заберёт в субботу"></label>
+      <button class="btn primary wide" data-s="save">${ic('bookmark')} Отложить</button></form>`);
+    const f = $('form', el);
+    f.onsubmit = (e) => e.preventDefault();
+    el.addEventListener('click', (e) => {
+      const v = e.target.closest('[data-hv]'), d = e.target.closest('[data-hd]');
+      if (v) { st.vid = +v.dataset.hv; $$('[data-hv]', el).forEach((x) => x.classList.toggle('on', x === v)); }
+      if (d) { st.days = +d.dataset.hd; $$('[data-hd]', el).forEach((x) => x.classList.toggle('on', x === d)); }
+    });
+    $('[data-s=save]', el).onclick = (e) => run(e.currentTarget, async () => {
+      await api('holds', { variant_id: st.vid, client: { name: f.name.value, phone: f.phone.value, insta: f.insta.value }, days: st.days, note: f.note.value });
+      el.close(); toast('Товар отложен'); after();
+    });
+  }
+  async function holdsView(view, _, alive) {
+    top('Брони');
+    const d = await api('holds');
+    if (!alive()) return;
+    view.innerHTML = d.holds.length ? `<p class="muted small">Товар, который клиентки попросили отложить. Когда срок выходит — напомните им или снимите бронь, и товар снова свободен.</p><section class="card"><div class="wl hl">${d.holds.map((h) => holdRow(h, d.today)).join('')}</div></section>`
+      : `<div class="empty">${ic('bookmark')}<p>Броней нет. Отложить товар можно на его странице — кнопка «Отложить».</p></div>`;
+    if ($('.hl', view)) wireHolds($('.hl', view), d.holds, d.today, () => render());
+  }
+
+  // ---------- 9. QR-бирки и сканер ----------
+  const qrUrl = (vid) => `${location.origin}${location.pathname}#/q/${vid}`;
+  function drawQr(g, text, x, y, size) {
+    const q = window.qrcode(0, 'M');
+    q.addData(text); q.make();
+    const n = q.getModuleCount(), cell = Math.floor(size / (n + 4)), off = Math.round((size - cell * n) / 2);
+    g.fillStyle = '#fff'; g.fillRect(x, y, size, size);
+    g.fillStyle = '#000';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect(x + off + c * cell, y + off + r * cell, cell, cell);
+  }
+  // лист A4 при 300 dpi: 3 × 8 бирок по 70 × 37 мм
+  async function labelSheets(entries) {
+    await Promise.all([fontsReady(), loadScript('vendor/qrcode.js')]);
+    const W = 2480, H = 3508, C = 3, R = 8, lw = W / C, lh = H / R, files = [], shop = (S.set.name || '').toUpperCase();
+    for (let pg = 0; pg * C * R < entries.length; pg++) {
+      const [c, g] = canvas(W, H);
+      g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+      entries.slice(pg * C * R, (pg + 1) * C * R).forEach(({ p, v }, i) => {
+        const x = Math.round((i % C) * lw), y = Math.round(Math.floor(i / C) * lh), w = Math.round(lw), h = Math.round(lh), pad = 30, qs = h - pad * 2;
+        g.strokeStyle = '#e4e4e4'; g.lineWidth = 2; g.setLineDash([10, 10]); g.strokeRect(x + 1, y + 1, w - 2, h - 2); g.setLineDash([]);
+        drawQr(g, qrUrl(v.id), x + pad - 10, y + pad, qs);
+        const tx = x + pad + qs + 4, tw = x + w - pad - tx;
+        g.textAlign = 'left'; g.fillStyle = '#888';
+        if (shop) { fit(g, shop, tw, 26, 800, 18); g.fillText(shop, tx, y + pad + 30); }
+        g.fillStyle = '#111'; g.font = `700 36px ${FONT}`;
+        wrap(g, p.name, tw, 2).forEach((l, k) => g.fillText(l, tx, y + pad + 84 + k * 42));
+        if (vlabel(v)) { g.font = `800 44px ${FONT}`; fit(g, vlabel(v), tw, 44); g.fillText(vlabel(v), tx, y + pad + 214); }
+        fit(g, money(p.price), tw, 58); g.fillText(money(p.price), tx, y + h - pad - 12);
+      });
+      files.push(await toPng(c, `birki-${String(pg + 1).padStart(2, '0')}.png`));
+    }
+    return files;
+  }
+  function labelsView(view) {
+    top('QR-бирки', `<button class="btn ghost sm lbl" data-act="scan">${ic('scan')}<span>Сканер</span></button>`);
+    const L = S.lbl || (S.lbl = new Map());
+    let q = '';
+    const list = S.products.filter((p) => !p.archived);
+    view.innerHTML = `
+      <section class="card"><p class="muted small">На бирке — QR-код, название, размер и цена. Откройте <b>Сканер</b> в Складе и наведите на бирку: товар откроется, а в продаже — сразу добавится. Лист A4 на 24 бирки 70×37 мм: печатайте на листах-наклейках или на бумаге и вырезайте.</p>
+        <div class="acts"><button class="btn sm" data-act="lall">По остатку на складе</button><button class="btn sm" data-act="lone">По 1 на размер</button><button class="btn ghost sm" data-act="lclr">Очистить</button></div>
+        <label class="search">${ic('search')}<input type="search" data-s="lq" placeholder="Найти товар"></label></section>
+      <div class="lbl-list"></div>
+      <div class="sell-bar"><div class="sb-t"><span class="muted">Бирок</span><b class="lb-n"></b><small class="muted lb-p"></small></div><button class="btn primary" data-act="lgo">${ic('qr')} Сделать лист</button></div>`;
+    const total = () => [...L.values()].reduce((a, n) => a + n, 0);
+    const foot = () => { const n = total(), pg = Math.ceil(n / 24); $('.lb-n', view).textContent = n; $('.lb-p', view).textContent = n ? `${pg} ${plural(pg, 'лист', 'листа', 'листов')} A4` : 'выберите товары'; };
+    const draw = () => {
+      const ql = q.trim().toLowerCase(), shown = list.filter((p) => !ql || `${p.name} ${p.category} ${p.sku}`.toLowerCase().includes(ql)).slice(0, 80);
+      $('.lbl-list', view).innerHTML = shown.length ? shown.map((p) => `<section class="card lbl-p"><div class="lbl-h">${thumb(p)}<span><b>${esc(p.name)}</b><small class="muted">${money(p.price)}</small></span></div>
+        ${p.variants.map((v) => `<div class="qrow"><span>${esc(vlabel(v) || 'без размера')} <small class="muted">· ${v.qty} шт</small></span><div class="stepper sm"><button data-lv="${v.id}" data-q="-1" aria-label="Меньше">${ic('minus')}</button><input data-lv="${v.id}" inputmode="numeric" value="${L.get(v.id) || 0}" aria-label="Бирок"><button data-lv="${v.id}" data-q="1" aria-label="Больше">${ic('plus')}</button></div></div>`).join('')}</section>`).join('')
+        : `<div class="empty"><p>${list.length ? 'Ничего не найдено' : 'Товаров пока нет'}</p></div>`;
+      foot();
+    };
+    draw();
+    const set = (vid, n) => { n = Math.max(0, Math.min(500, Math.round(n) || 0)); if (n) L.set(vid, n); else L.delete(vid); };
+    view.onclick = (e) => {
+      const b = e.target.closest('button[data-lv]');
+      if (!b) return;
+      const vid = +b.dataset.lv;
+      set(vid, (L.get(vid) || 0) + +b.dataset.q);
+      b.parentElement.querySelector('input').value = L.get(vid) || 0; foot();
+    };
+    view.oninput = (e) => {
+      if (e.target.dataset.s === 'lq') { q = e.target.value; draw(); }
+      else if (e.target.dataset.lv) { set(+e.target.dataset.lv, parseNum(e.target.value)); foot(); }
+    };
+    Object.assign(S.acts, {
+      lall: () => { L.clear(); for (const p of list) for (const v of p.variants) if (v.qty > 0) L.set(v.id, v.qty); draw(); },
+      lone: () => { L.clear(); for (const p of list) for (const v of p.variants) L.set(v.id, 1); draw(); },
+      lclr: () => { L.clear(); draw(); },
+      lgo: (b) => run(b, async () => {
+        const entries = [];
+        for (const [vid, n] of L) { const x = S.vmap.get(vid); if (x) for (let i = 0; i < n; i++) entries.push(x); }
+        if (!entries.length) throw new Error('Выберите, сколько бирок печатать');
+        const files = await labelSheets(entries);
+        offerImages(files, 'Лист с бирками', 'Печать: «Отправить» → «Напечатать» (принтер с AirPrint) или отправьте файл в копицентр — формат A4, масштаб 100%, без полей.');
+      }),
+    });
+  }
+  async function scanSheet({ title = 'Сканер', keep = false, onCode }) {
+    const el = sheet(title, `<div class="scan-box"><video playsinline muted autoplay></video><div class="scan-frame"></div></div>
+      <p class="muted small scan-st">Наведите камеру на QR-код бирки</p>${keep ? '<button class="btn primary wide" data-close>Готово</button>' : ''}`);
+    const video = $('video', el), st = $('.scan-st', el);
+    let stream = null, stop = false, last = '', lastT = 0;
+    el.onclose = () => { stop = true; stream?.getTracks().forEach((t) => t.stop()); };
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('Камера недоступна. Откройте Склад с экрана «Домой».');
+      let det = null;
+      try { if ('BarcodeDetector' in window && (await window.BarcodeDetector.getSupportedFormats()).includes('qr_code')) det = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch { det = null; }
+      if (!det) await loadScript('vendor/jsQR.js');
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      if (stop) { stream.getTracks().forEach((t) => t.stop()); return; }
+      video.srcObject = stream;
+      await video.play().catch(() => {});
+      const cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true });
+      const loop = async () => {
+        if (stop) return;
+        if (video.readyState >= 2 && video.videoWidth) {
+          let txt = null;
+          if (det) { try { txt = (await det.detect(video))[0]?.rawValue || null; } catch { /* кадр не готов */ } } else {
+            const k = Math.min(1, 720 / video.videoWidth), w = Math.round(video.videoWidth * k), h = Math.round(video.videoHeight * k);
+            if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+            g.drawImage(video, 0, 0, w, h);
+            txt = window.jsQR(g.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' })?.data || null;
+          }
+          if (txt && (txt !== last || performance.now() - lastT > 2500)) {
+            last = txt; lastT = performance.now();
+            const m = /#\/q\/(\d+)/.exec(txt);
+            const r = m ? onCode(+m[1]) : 'Это не бирка Склада';
+            if (r === true) { navigator.vibrate?.(60); if (!keep) { el.close(); return; } st.textContent = 'Наведите на следующую бирку'; } else st.textContent = r;
+          }
+        }
+        setTimeout(loop, 90);
+      };
+      loop();
+    } catch (e) {
+      st.textContent = e.name === 'NotAllowedError' ? 'Нет доступа к камере. Разрешите её, когда Склад спросит, или в Настройках iPhone → Конфиденциальность → Камера.' : e.message;
+      st.classList.add('neg');
+    }
+  }
+  const openScanned = (vid) => { const x = S.vmap.get(vid); if (!x) return 'Этого товара нет в Складе на этом телефоне'; S.scanV = vid; location.hash = '#/p/' + x.p.id; return true; };
+  function qView(view, vid) {
+    const x = S.vmap.get(vid);
+    if (x) { S.scanV = vid; location.replace('#/p/' + x.p.id); return; }
+    top('Бирка товара');
+    view.innerHTML = `<div class="empty">${ic('qr')}<p>${S.products.length ? 'Этого товара нет в Складе на этом телефоне.' : 'Это бирка товара из приложения «Склад».'}${IOS && !STANDALONE ? ' Камера iPhone открыла бирку в Safari, а данные хранятся в приложении: откройте «Склад» с экрана «Домой» и нажмите «Сканер».' : ''}</p><a class="btn" href="#/">На главную</a></div>`;
+  }
+
+  // ---------- 10. быстрое добавление: несколько товаров по фото, «как в прошлый раз» ----------
+  const lastTpl = () => lsJson('sk_last', null);
+  const saveTpl = (t) => lsSet('sk_last', JSON.stringify({ category: t.category || '', cost: t.cost ?? '', price: t.price ?? '', sizes: t.sizes || [], colors: t.colors || [] }));
+  function bulkAdd() {
+    const preset = sizesPreset(), last = lastTpl() || {}, cats = uniq(S.products.map((x) => x.category).filter(Boolean));
+    const st = { items: [], sizes: [...(last.sizes || [])], qty: 1 };
+    const el = sheet('Несколько товаров по фото', `<form class="form" novalidate>
+      <p class="muted small">Выберите сразу много фото — на каждое появится короткая карточка: впишите название и цену. Общее (категория, размеры, количество) задаётся один раз.</p>
+      <label class="btn primary wide">${ic('image')} Выбрать фото<input type="file" accept="image/*" multiple hidden data-s="pick"></label>
+      <div class="bulk-c"><h4>Для всех товаров</h4>
+        <div class="grid2"><label class="fld"><span>Категория</span><input name="category" list="bk-cats" maxlength="40" value="${esc(last.category || '')}" placeholder="Платья"><datalist id="bk-cats">${cats.map((c) => `<option value="${esc(c)}">`).join('')}</datalist></label>
+          <label class="fld"><span>Штук каждого размера</span><div class="stepper sm"><button type="button" data-bq="-1" aria-label="Меньше">${ic('minus')}</button><input name="qty" inputmode="numeric" value="1" aria-label="Штук"><button type="button" data-bq="1" aria-label="Больше">${ic('plus')}</button></div></label></div>
+        <div class="grid2"><label class="fld"><span>Себестоимость</span><input name="cost" inputmode="decimal" value="${inNum(last.cost ?? '')}" placeholder="0"></label>
+          <label class="fld"><span>Цена продажи</span><input name="price" inputmode="decimal" value="${inNum(last.price ?? '')}" placeholder="0"></label></div>
+        <div class="fld"><span>Размеры</span><div class="chips" data-s="bsz"></div></div>
+      </div>
+      <div class="bulk-list"></div>
+      <button class="btn primary wide" data-s="save" disabled>Добавить товары</button></form>`, { wide: true });
+    const f = $('form', el);
+    f.onsubmit = (e) => e.preventDefault();
+    const drawSz = () => { $('[data-s=bsz]', el).innerHTML = uniq([...preset, ...st.sizes]).map((s) => `<button type="button" class="chip${st.sizes.includes(s) ? ' on' : ''}" data-bs="${esc(s)}">${esc(s)}</button>`).join(''); };
+    const drawItems = () => {
+      $('.bulk-list', el).innerHTML = st.items.map((it, i) => `<div class="bk"><img src="${it.photo}" alt=""><div class="bk-f">
+        <input data-bi="${i}" data-bf="name" value="${esc(it.name)}" maxlength="120" placeholder="Название *">
+        <div class="grid2"><input data-bi="${i}" data-bf="price" value="${esc(it.price)}" inputmode="decimal" placeholder="Цена: ${esc(f.price.value || '0')}"><input data-bi="${i}" data-bf="cost" value="${esc(it.cost)}" inputmode="decimal" placeholder="Себест.: ${esc(f.cost.value || '0')}"></div></div>
+        <button type="button" class="icon-btn" data-brm="${i}" aria-label="Убрать">${ic('x')}</button></div>`).join('');
+      const b = $('[data-s=save]', el);
+      b.disabled = !st.items.length; b.textContent = st.items.length ? `Добавить ${st.items.length} ${plural(st.items.length, 'товар', 'товара', 'товаров')}` : 'Добавить товары';
+    };
+    drawSz(); drawItems();
+    el.addEventListener('click', (e) => {
+      const s = e.target.closest('[data-bs]'), q = e.target.closest('[data-bq]'), rm = e.target.closest('[data-brm]');
+      if (s) { const v = s.dataset.bs; st.sizes = st.sizes.includes(v) ? st.sizes.filter((x) => x !== v) : [...st.sizes, v]; st.sizes.sort((a, b) => preset.indexOf(a) - preset.indexOf(b)); drawSz(); }
+      if (q) { f.qty.value = Math.max(0, (Math.round(parseNum(f.qty.value)) || 0) + +q.dataset.bq); }
+      if (rm) { st.items.splice(+rm.dataset.brm, 1); drawItems(); }
+    });
+    el.addEventListener('input', (e) => {
+      const t = e.target;
+      if (t.dataset.bi !== undefined) st.items[+t.dataset.bi][t.dataset.bf] = t.value;
+      if (t.name === 'price' || t.name === 'cost') $$(`[data-bf=${t.name}]`, el).forEach((x) => { x.placeholder = `${t.name === 'price' ? 'Цена' : 'Себест.'}: ${t.value || '0'}`; });
+    });
+    el.addEventListener('change', async (e) => {
+      if (e.target.dataset.s !== 'pick') return;
+      const fs = [...e.target.files].slice(0, 30 - st.items.length);
+      e.target.value = '';
+      for (const file of fs) { try { st.items.push({ photo: await compress(file), name: '', price: '', cost: '' }); } catch (err) { toast(err.message, true); } }
+      drawItems();
+      setTimeout(() => $('[data-bf=name]', el)?.focus(), 100);
+    });
+    $('[data-s=save]', el).onclick = (e) => {
+      const btn = e.currentTarget, cost0 = parseNum(f.cost.value), price0 = parseNum(f.price.value), qty = Math.max(0, Math.round(parseNum(f.qty.value)) || 0);
+      const miss = st.items.findIndex((it) => !it.name.trim());
+      if (miss >= 0) { toast('Впишите название у каждого товара', true); $(`[data-bi="${miss}"][data-bf=name]`, el)?.focus(); return; }
+      if ([cost0, price0, ...st.items.flatMap((it) => [parseNum(it.cost), parseNum(it.price)])].some(Number.isNaN)) { toast('Цены — это числа', true); return; }
+      run(btn, async () => {
+        let done = 0;
+        try {
+          for (const it of [...st.items]) {
+            btn.textContent = `Сохраняю ${done + 1} из ${st.items.length + done}…`;
+            const variants = (st.sizes.length ? st.sizes : ['']).map((s) => ({ size: s, color: '', qty }));
+            await api('products', { name: it.name, category: f.category.value, cost: parseNum(it.cost) ?? cost0 ?? 0, price: parseNum(it.price) ?? price0 ?? 0, old_price: 0, note: '', photo: it.photo, variants });
+            st.items.shift(); done++;
+          }
+        } finally {
+          saveTpl({ category: f.category.value, cost: cost0, price: price0, sizes: st.sizes, colors: [] });
+          await loadProducts();
+          if (st.items.length) drawItems();
+        }
+        el.close(); toast(`Добавлено товаров: ${done}`);
+        if (location.hash === '#/products') render(); else location.hash = '#/products';
+      });
+    };
+  }
+
+  const VIEWS = { holds: holdsView, ship: shipView, reviews: reviewsView, bonus: bonusView, carousel: carouselView, draw: drawView, mark: markView, labels: labelsView, q: qView, reach: reachView, calc: calcView, ach: achView, waits: waitsView, restock: restockView, '': homeView, products: productsView, p: productView, sell: sellView, orders: ordersView, o: orderView, clients: clientsView, c: clientView, report: reportView, expenses: expensesView, settings: settingsView, more: moreView };
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (pinData()) lock();

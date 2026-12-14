@@ -11,7 +11,7 @@ const DEFAULTS = {
   ships: 'Самовывоз\nКурьер по Бишкеку\nЫлдам экспресс\nПочта\nТакси',
   exp_cats: 'Реклама в Instagram\nАренда\nДоставка\nУпаковка\nЗарплата\nПрочее',
   sources: 'Реклама (таргет)\nСторис\nReels\nTikTok\nПосоветовали\nПостоянный клиент',
-  pay_info: '',
+  pay_info: '', bonus: '', bonus_n: '5', bonus_pct: '10', courier: '',
 };
 const STATUSES = ['new', 'sent', 'done', 'cancel', 'return'];
 const DEAD = ['cancel', 'return'];
@@ -142,6 +142,10 @@ async function saveSettings(env, b) {
   if (b.sizes !== undefined) put('sizes', str(b.sizes, 400));
   if (b.goal !== undefined) put('goal', money(need(dec(b.goal, 0, 1e12), 'Цель указана неверно') ?? 0));
   if (b.pay_info !== undefined) put('pay_info', str(b.pay_info, 300));
+  if (b.bonus !== undefined) put('bonus', ['nth', 'cash'].includes(b.bonus) ? b.bonus : '');
+  if (b.bonus_n !== undefined) put('bonus_n', int(b.bonus_n, 2, 50) ?? 5);
+  if (b.bonus_pct !== undefined) put('bonus_pct', need(dec(b.bonus_pct, 0, 100), 'Процент бонуса указан неверно') ?? 0);
+  if (b.courier !== undefined) put('courier', str(b.courier, 30));
   for (const k of ['pays', 'ships', 'exp_cats', 'sources']) if (b[k] !== undefined) put(k, lines(b[k]).join('\n'));
   if (st.length) await env.DB.batch(st);
   return boot(env);
@@ -209,21 +213,37 @@ function cleanVariants(arr) {
   if (!out.length) out.push({ size: '', color: '', qty: 0 });
   return out;
 }
+// размерная сетка: {размер: {g: грудь, t: талия, b: бёдра, l: длина}} в см
+const MEAS = ['g', 't', 'b', 'l'];
+function cleanMeasures(v) {
+  let o = v;
+  if (typeof o === 'string') { try { o = o ? JSON.parse(o) : null; } catch { o = null; } }
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return '';
+  const out = {};
+  for (const [k, m] of Object.entries(o).slice(0, 40)) {
+    const size = str(k, 20);
+    if (!size || !m || typeof m !== 'object') continue;
+    const row = {};
+    for (const x of MEAS) { const n = dec(m[x], 1, 400); if (n) row[x] = Math.round(n * 10) / 10; }
+    if (Object.keys(row).length) out[size] = row;
+  }
+  return Object.keys(out).length ? JSON.stringify(out) : '';
+}
 function productFields(b) {
   const name = str(b.name, 120);
   if (!name) throw new HttpError(400, 'Введите название товара');
   const cost = need(dec(b.cost, 0, 1e9), 'Себестоимость указана неверно');
   const price = need(dec(b.price, 0, 1e9), 'Цена продажи указана неверно');
   const old = need(dec(b.old_price, 0, 1e9), 'Цена до скидки указана неверно');
-  return { name, sku: str(b.sku, 40), category: str(b.category, 40), cost: money(cost), price: money(price), old_price: money(old), note: str(b.note, 1000) };
+  return { name, sku: str(b.sku, 40), category: str(b.category, 40), cost: money(cost), price: money(price), old_price: money(old), note: str(b.note, 1000), measures: cleanMeasures(b.measures) };
 }
 const moveSql = 'INSERT INTO moves (ts, day, kind, product_id, variant_id, qty, cost, order_id, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)';
 
 async function createProduct(env, b) {
   const f = productFields(b), vs = cleanVariants(b.variants), now = Date.now(), day = kgDay();
   const pid = await savePhoto(env, b.photo);
-  const r = await env.DB.prepare('INSERT INTO products (name, sku, category, cost, price, old_price, note, photo_id, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(f.name, f.sku, f.category, f.cost, f.price, f.old_price, f.note, pid, now, now).run();
+  const r = await env.DB.prepare('INSERT INTO products (name, sku, category, cost, price, old_price, note, measures, photo_id, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(f.name, f.sku, f.category, f.cost, f.price, f.old_price, f.note, f.measures, pid, now, now).run();
   const id = r.meta.last_row_id, st = [];
   vs.forEach((v, i) => {
     st.push(env.DB.prepare('INSERT INTO variants (product_id, size, color, qty, pos) VALUES (?, ?, ?, ?, ?)').bind(id, v.size, v.color, v.qty, i));
@@ -250,8 +270,8 @@ async function updateProduct(env, id, b) {
     st.push(env.DB.prepare('DELETE FROM photos WHERE id = ?').bind(p.photo_id));
   }
   const archived = b.archived === undefined ? p.archived : (b.archived ? 1 : 0);
-  st.push(env.DB.prepare('UPDATE products SET name = ?, sku = ?, category = ?, cost = ?, price = ?, old_price = ?, note = ?, photo_id = ?, archived = ?, updated = ? WHERE id = ?')
-    .bind(f.name, f.sku, f.category, f.cost, f.price, f.old_price, f.note, photoId, archived, Date.now(), id));
+  st.push(env.DB.prepare('UPDATE products SET name = ?, sku = ?, category = ?, cost = ?, price = ?, old_price = ?, note = ?, measures = ?, photo_id = ?, archived = ?, updated = ? WHERE id = ?')
+    .bind(f.name, f.sku, f.category, f.cost, f.price, f.old_price, f.note, f.measures, photoId, archived, Date.now(), id));
   if (Array.isArray(b.variants)) {
     // нужный список размер × цвет: совпавшие строки остаются, новые добавляются, лишние убираются (только с нулём на складе)
     const key = (v) => `${v.size}|${v.color}`.toLowerCase();
@@ -281,6 +301,7 @@ async function deleteProduct(env, id) {
   await env.DB.batch([
     env.DB.prepare('DELETE FROM moves WHERE product_id = ?').bind(id),
     env.DB.prepare('DELETE FROM waits WHERE product_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM holds WHERE product_id = ?').bind(id),
     env.DB.prepare('DELETE FROM variants WHERE product_id = ?').bind(id),
     env.DB.prepare('DELETE FROM photos WHERE id = ?').bind(p.photo_id || 0),
     env.DB.prepare('DELETE FROM products WHERE id = ?').bind(id),
@@ -394,23 +415,25 @@ async function restock(env, url) {
 async function upsertClient(env, c = {}) {
   const name = str(c.name, 80), phone = phoneNorm(c.phone), insta = instaNorm(c.insta), city = str(c.city, 60), address = str(c.address, 200);
   const snap = { name, phone, insta, city, address };
-  if (!name && !phone && !insta) return { id: null, ...snap };
-  let row = null;
   const cid = int(c.id, 1, 1e12);
+  if (!name && !phone && !insta && !cid) return { id: null, ...snap };
+  let row = null;
   if (cid) row = await env.DB.prepare('SELECT id FROM clients WHERE id = ?').bind(cid).first();
   if (!row && phone) row = await env.DB.prepare('SELECT id FROM clients WHERE phone = ? ORDER BY id LIMIT 1').bind(phone).first();
   if (!row && insta) row = await env.DB.prepare('SELECT id FROM clients WHERE insta = ? ORDER BY id LIMIT 1').bind(insta).first();
   if (row) {
     await env.DB.prepare(`UPDATE clients SET name = COALESCE(NULLIF(?, ''), name), phone = COALESCE(NULLIF(?, ''), phone), insta = COALESCE(NULLIF(?, ''), insta),
       city = COALESCE(NULLIF(?, ''), city), address = COALESCE(NULLIF(?, ''), address) WHERE id = ?`).bind(name, phone, insta, city, address, row.id).run();
-    return { id: row.id, ...snap };
+    // пустые поля продажи берутся из карточки клиента
+    const cur = await env.DB.prepare('SELECT name, phone, insta, city, address FROM clients WHERE id = ?').bind(row.id).first();
+    return { id: row.id, ...cur };
   }
   const r = await env.DB.prepare('INSERT INTO clients (name, phone, insta, city, address, created) VALUES (?, ?, ?, ?, ?, ?)').bind(name, phone, insta, city, address, Date.now()).run();
   return { id: r.meta.last_row_id, ...snap };
 }
 
 async function clients(env) {
-  const { results } = await env.DB.prepare(`SELECT c.*, COUNT(o.id) AS n, COALESCE(SUM(o.goods), 0) AS spent, MAX(o.day) AS last
+  const { results } = await env.DB.prepare(`SELECT c.*, COUNT(o.id) AS n, COALESCE(SUM(o.goods), 0) AS spent, MAX(o.day) AS last, COALESCE(SUM(o.bonus_add - o.bonus_used), 0) AS bonus
     FROM clients c LEFT JOIN orders o ON o.client_id = c.id AND ${LIVE} GROUP BY c.id ORDER BY last IS NULL, last DESC, c.id DESC`).all();
   return json({ clients: results });
 }
@@ -425,6 +448,8 @@ async function updateClient(env, id, b) {
 async function deleteClient(env, id) {
   await env.DB.batch([
     env.DB.prepare('UPDATE orders SET client_id = NULL WHERE client_id = ?').bind(id),
+    env.DB.prepare('UPDATE holds SET client_id = NULL WHERE client_id = ?').bind(id),
+    env.DB.prepare('UPDATE reviews SET client_id = NULL WHERE client_id = ?').bind(id),
     env.DB.prepare('DELETE FROM clients WHERE id = ?').bind(id),
   ]);
   return json({ ok: true });
@@ -487,16 +512,28 @@ async function createOrder(env, b) {
   const shipFee = money(need(dec(b.ship_fee, 0, 1e9), 'Доставка указана неверно'));
   const sub = ls.reduce((a, l) => a + l.qty * l.price, 0);
   if (discount > sub) throw new HttpError(400, 'Скидка больше суммы заказа');
-  const goods = money(sub - discount), cost = money(ls.reduce((a, l) => a + l.qty * l.cost, 0));
   const c = await upsertClient(env, b.client || {});
+  // бонусы: списать можно не больше баланса клиента и не больше суммы; начисляются в режиме «кешбэк»
+  const set = await getSettings(env), cash = set.bonus === 'cash' && c.id;
+  let used = money(need(dec(b.bonus_used, 0, 1e9), 'Бонусы указаны неверно') ?? 0);
+  if (used) {
+    if (!cash) throw new HttpError(400, 'Бонусы выключены в настройках или не выбран клиент');
+    const bal = await bonusOf(env, c.id);
+    if (used > bal) throw new HttpError(400, `У клиента только ${bal} бонусов`);
+    if (used > sub - discount) used = money(sub - discount);
+  }
+  const goods = money(sub - discount - used), cost = money(ls.reduce((a, l) => a + l.qty * l.cost, 0));
+  const add = cash ? Math.floor(goods * (+set.bonus_pct || 0) / 100) : 0;
   const now = Date.now(), day = okDay(b.day);
-  const r = await env.DB.prepare(`INSERT INTO orders (day, client_id, name, phone, insta, city, address, ship, ship_fee, track, pay, paid, discount, goods, cost, status, note, source, created, updated)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?)`)
-    .bind(day, c.id, c.name, c.phone, c.insta, c.city, c.address, str(b.ship, 60), shipFee, str(b.track, 80), str(b.pay, 60), b.paid ? 1 : 0, discount, goods, cost, str(b.note, 1000), str(b.source, 60), now, now).run();
+  const r = await env.DB.prepare(`INSERT INTO orders (day, client_id, name, phone, insta, city, address, ship, ship_fee, track, pay, paid, discount, goods, cost, status, note, source, bonus_used, bonus_add, created, updated)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?)`)
+    .bind(day, c.id, c.name, c.phone, c.insta, c.city, c.address, str(b.ship, 60), shipFee, str(b.track, 80), str(b.pay, 60), b.paid ? 1 : 0, discount, goods, cost, str(b.note, 1000), str(b.source, 60), used, add, now, now).run();
   const oid = r.meta.last_row_id;
   const st = ls.map((l) => env.DB.prepare('INSERT INTO order_items (order_id, product_id, variant_id, name, size, color, qty, price, cost) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
     .bind(oid, l.v.product_id, l.v.id, l.v.name, l.v.size, l.v.color, l.qty, l.price, l.cost));
   st.push(...takeStmts(env, ls, oid, 'sale', -1, '', now, day));
+  const hid = int(b.hold_id, 1, 1e12);
+  if (hid) st.push(env.DB.prepare('UPDATE holds SET done = 1, order_id = ? WHERE id = ? AND done = 0').bind(oid, hid));
   try { await env.DB.batch(st); } catch (e) {
     await env.DB.batch([env.DB.prepare('DELETE FROM order_items WHERE order_id = ?').bind(oid), env.DB.prepare('DELETE FROM orders WHERE id = ?').bind(oid)]);
     throw e;
@@ -585,8 +622,11 @@ async function home(env) {
   ]);
   const { results: wr } = await env.DB.prepare(`SELECT COUNT(*) AS n FROM (${WAIT_SQL} WHERE w.done = 0) WHERE have > 0`).all();
   const { results: bd } = await env.DB.prepare('SELECT id, name, insta FROM clients WHERE birthday = ? ORDER BY id LIMIT 20').bind(t.slice(5)).all();
+  const hd = await env.DB.prepare('SELECT COUNT(*) AS n FROM holds WHERE done = 0 AND until <= ?').bind(t).first();
+  const { results: ra } = await env.DB.prepare(`SELECT id FROM orders o WHERE status = 'done' AND updated >= ? AND (phone != '' OR insta != '')
+    AND NOT EXISTS (SELECT 1 FROM reviews r WHERE r.order_id = o.id) ORDER BY id DESC LIMIT 100`).bind(Date.now() - 30 * DAY).all();
   return json({
-    today: t, day: kpi(td, te), month: kpi(mo, me), series: ser.results, waits_ready: wr[0].n, bdays: bd,
+    today: t, day: kpi(td, te), month: kpi(mo, me), series: ser.results, waits_ready: wr[0].n, bdays: bd, holds_due: hd.n, review_ask: ra.map((r) => r.id),
     unpaid: { n: un.results[0].n, sum: money(un.results[0].s) }, fresh: nw.results[0].n,
     stock: { units: sk.results[0].units, cost: money(sk.results[0].cost), price: money(sk.results[0].price) },
   });
@@ -614,6 +654,64 @@ async function report(env, url) {
     pays: pays.results, ships: ships.results, dead: dead.results, exp_cats: ec.results,
     stock: { units: sk.results[0].units, cost: money(sk.results[0].cost), price: money(sk.results[0].price) },
   });
+}
+
+// ---------- бонусы, брони, отзывы ----------
+
+async function bonusOf(env, cid) {
+  const r = await env.DB.prepare(`SELECT COALESCE(SUM(bonus_add - bonus_used), 0) AS b FROM orders o WHERE client_id = ? AND ${LIVE}`).bind(cid).first();
+  return money(r.b);
+}
+const HOLD_SQL = `SELECT h.*, p.name AS product, p.price, p.photo_id, v.size, v.color, v.qty AS have FROM holds h
+  JOIN products p ON p.id = h.product_id LEFT JOIN variants v ON v.id = h.variant_id`;
+async function holds(env, url) {
+  const pid = int(url.searchParams.get('product'), 1, 1e12), all = url.searchParams.get('all') === '1';
+  const where = [all ? '1' : 'h.done = 0'], bind = [];
+  if (pid) { where.push('h.product_id = ?'); bind.push(pid); }
+  const { results } = await env.DB.prepare(`${HOLD_SQL} WHERE ${where.join(' AND ')} ORDER BY h.done, h.until, h.id LIMIT 500`).bind(...bind).all();
+  return json({ today: kgDay(), holds: await Promise.all(results.map(async (h) => ({ ...h, photo_url: await photoUrl(env, h.photo_id) }))) });
+}
+async function addHold(env, b) {
+  const vid = int(b.variant_id, 1, 1e12);
+  const v = vid && await env.DB.prepare('SELECT id, product_id FROM variants WHERE id = ? AND gone = 0').bind(vid).first();
+  if (!v) throw new HttpError(404, 'Размер не найден — обновите страницу');
+  const c = await upsertClient(env, b.client || {});
+  if (!c.name && !c.phone && !c.insta) throw new HttpError(400, 'Укажите, для кого бронь: имя, телефон или Instagram');
+  const days = int(b.days, 0, 30) ?? 1;
+  const r = await env.DB.prepare('INSERT INTO holds (product_id, variant_id, client_id, name, phone, insta, qty, until, note, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(v.product_id, v.id, c.id, c.name, c.phone, c.insta, int(b.qty, 1, 100) || 1, kgDay(days), str(b.note, 300), Date.now()).run();
+  return json({ id: r.meta.last_row_id });
+}
+async function updateHold(env, id, b) {
+  const h = await env.DB.prepare('SELECT * FROM holds WHERE id = ?').bind(id).first();
+  if (!h) throw new HttpError(404, 'Бронь не найдена');
+  const done = b.done === undefined ? h.done : int(b.done, 0, 2) ?? h.done;
+  const until = b.days !== undefined && int(b.days, 0, 30) !== null ? kgDay(int(b.days, 0, 30)) : h.until;
+  await env.DB.prepare('UPDATE holds SET done = ?, until = ?, note = ? WHERE id = ?').bind(done, until, b.note === undefined ? h.note : str(b.note, 300), id).run();
+  return json({ ok: true });
+}
+
+async function reviews(env) {
+  const { results } = await env.DB.prepare('SELECT * FROM reviews ORDER BY day DESC, id DESC LIMIT 500').all();
+  return json({ reviews: await Promise.all(results.map(async (r) => ({ ...r, photo_url: await photoUrl(env, r.photo_id) }))) });
+}
+async function addReview(env, b) {
+  const text = str(b.text, 1000), ph = await savePhoto(env, b.photo);
+  if (!text && !ph) throw new HttpError(400, 'Добавьте скриншот отзыва или текст');
+  let cid = int(b.client_id, 1, 1e12), oid = int(b.order_id, 1, 1e12), name = str(b.name, 80);
+  if (oid) {
+    const o = await env.DB.prepare('SELECT client_id, name, insta FROM orders WHERE id = ?').bind(oid).first();
+    if (!o) oid = null; else { cid = cid || o.client_id; name = name || o.name || (o.insta ? '@' + o.insta : ''); }
+  }
+  const r = await env.DB.prepare('INSERT INTO reviews (client_id, order_id, name, text, stars, photo_id, day, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(cid || null, oid || null, name, text, int(b.stars, 1, 5) || 5, ph, okDay(b.day), Date.now()).run();
+  return json({ id: r.meta.last_row_id });
+}
+async function deleteReview(env, id) {
+  const r = await env.DB.prepare('SELECT photo_id FROM reviews WHERE id = ?').bind(id).first();
+  if (!r) throw new HttpError(404, 'Отзыв не найден');
+  await env.DB.batch([env.DB.prepare('DELETE FROM photos WHERE id = ?').bind(r.photo_id || 0), env.DB.prepare('DELETE FROM reviews WHERE id = ?').bind(id)]);
+  return json({ ok: true });
 }
 
 // ---------- маршруты ----------
@@ -701,6 +799,13 @@ export async function api(req, env, path) {
     case 'GET offer/:id': return offer(env, id);
     case 'GET times': return times(env);
     case 'GET stats': return stats(env);
+    case 'GET holds': return holds(env, url);
+    case 'POST holds': return addHold(env, b);
+    case 'POST holds/:id': return updateHold(env, id, b);
+    case 'GET reviews': return reviews(env);
+    case 'POST reviews': return addReview(env, b);
+    case 'DELETE reviews/:id': return deleteReview(env, id);
+    case 'GET bonus/:id': return json({ bonus: await bonusOf(env, id) });
     case 'GET badge': return json({ fresh: (await env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE status = 'new'").first()).n });
     case 'GET expenses': return expenses(env, url);
     case 'POST expenses': return addExpense(env, b);

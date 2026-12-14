@@ -45,9 +45,9 @@ async function save() {
   dirty = false;
   await idb.put('kv', 'db', db.export());
 }
-// фото, на которые больше не ссылается ни один товар, удаляются при запуске
+// фото, на которые больше не ссылается ни один товар или отзыв, удаляются при запуске
 async function gcPhotos() {
-  const used = new Set((db.exec('SELECT photo_id FROM products WHERE photo_id IS NOT NULL')[0]?.values || []).map((r) => r[0]));
+  const used = new Set((db.exec('SELECT photo_id FROM products WHERE photo_id IS NOT NULL UNION SELECT photo_id FROM reviews WHERE photo_id IS NOT NULL')[0]?.values || []).map((r) => r[0]));
   const keys = await idb.keys('photos');
   for (const k of keys) if (!used.has(k)) await idb.del('photos', k);
   nextPhoto = Math.max(0, ...keys) + 1;
