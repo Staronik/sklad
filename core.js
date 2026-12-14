@@ -10,12 +10,16 @@ const DEFAULTS = {
   pays: 'Наличные\nMBank\nO!Деньги\nЭлсом\nПеревод на карту',
   ships: 'Самовывоз\nКурьер по Бишкеку\nЫлдам экспресс\nПочта\nТакси',
   exp_cats: 'Реклама в Instagram\nАренда\nДоставка\nУпаковка\nЗарплата\nПрочее',
+  sources: 'Реклама (таргет)\nСторис\nReels\nTikTok\nПосоветовали\nПостоянный клиент',
+  pay_info: '',
 };
 const STATUSES = ['new', 'sent', 'done', 'cancel', 'return'];
 const DEAD = ['cancel', 'return'];
 const LIVE = "o.status NOT IN ('cancel', 'return')";
 const PASS_RE = /^[\x21-\x7E]{8,64}$/;
 const DAY_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const BD_RE = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const bday = (v) => (BD_RE.test(String(v ?? '')) ? String(v) : '');
 const MIN = 6e4, DAY = 864e5, TZ = 6 * 36e5; // Бишкек, UTC+6
 const enc = new TextEncoder();
 
@@ -137,7 +141,8 @@ async function saveSettings(env, b) {
   if (b.wa !== undefined) put('wa', str(b.wa, 30));
   if (b.sizes !== undefined) put('sizes', str(b.sizes, 400));
   if (b.goal !== undefined) put('goal', money(need(dec(b.goal, 0, 1e12), 'Цель указана неверно') ?? 0));
-  for (const k of ['pays', 'ships', 'exp_cats']) if (b[k] !== undefined) put(k, lines(b[k]).join('\n'));
+  if (b.pay_info !== undefined) put('pay_info', str(b.pay_info, 300));
+  for (const k of ['pays', 'ships', 'exp_cats', 'sources']) if (b[k] !== undefined) put(k, lines(b[k]).join('\n'));
   if (st.length) await env.DB.batch(st);
   return boot(env);
 }
@@ -413,8 +418,8 @@ async function updateClient(env, id, b) {
   const c = await env.DB.prepare('SELECT * FROM clients WHERE id = ?').bind(id).first();
   if (!c) throw new HttpError(404, 'Клиент не найден');
   const v = (k, max, fn = str) => (b[k] === undefined ? c[k] : fn(b[k], max));
-  await env.DB.prepare('UPDATE clients SET name = ?, phone = ?, insta = ?, city = ?, address = ?, note = ? WHERE id = ?')
-    .bind(v('name', 80), v('phone', 0, phoneNorm), v('insta', 0, instaNorm), v('city', 60), v('address', 200), v('note', 1000), id).run();
+  await env.DB.prepare('UPDATE clients SET name = ?, phone = ?, insta = ?, city = ?, address = ?, note = ?, birthday = ? WHERE id = ?')
+    .bind(v('name', 80), v('phone', 0, phoneNorm), v('insta', 0, instaNorm), v('city', 60), v('address', 200), v('note', 1000), v('birthday', 0, bday), id).run();
   return json({ ok: true });
 }
 async function deleteClient(env, id) {
@@ -485,9 +490,9 @@ async function createOrder(env, b) {
   const goods = money(sub - discount), cost = money(ls.reduce((a, l) => a + l.qty * l.cost, 0));
   const c = await upsertClient(env, b.client || {});
   const now = Date.now(), day = okDay(b.day);
-  const r = await env.DB.prepare(`INSERT INTO orders (day, client_id, name, phone, insta, city, address, ship, ship_fee, track, pay, paid, discount, goods, cost, status, note, created, updated)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?)`)
-    .bind(day, c.id, c.name, c.phone, c.insta, c.city, c.address, str(b.ship, 60), shipFee, str(b.track, 80), str(b.pay, 60), b.paid ? 1 : 0, discount, goods, cost, str(b.note, 1000), now, now).run();
+  const r = await env.DB.prepare(`INSERT INTO orders (day, client_id, name, phone, insta, city, address, ship, ship_fee, track, pay, paid, discount, goods, cost, status, note, source, created, updated)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?)`)
+    .bind(day, c.id, c.name, c.phone, c.insta, c.city, c.address, str(b.ship, 60), shipFee, str(b.track, 80), str(b.pay, 60), b.paid ? 1 : 0, discount, goods, cost, str(b.note, 1000), str(b.source, 60), now, now).run();
   const oid = r.meta.last_row_id;
   const st = ls.map((l) => env.DB.prepare('INSERT INTO order_items (order_id, product_id, variant_id, name, size, color, qty, price, cost) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
     .bind(oid, l.v.product_id, l.v.id, l.v.name, l.v.size, l.v.color, l.qty, l.price, l.cost));
@@ -523,7 +528,7 @@ async function updateOrder(env, id, b) {
     set.status = b.status;
   }
   if (b.paid !== undefined) set.paid = b.paid ? 1 : 0;
-  for (const [k, max] of [['pay', 60], ['ship', 60], ['track', 80], ['note', 1000], ['name', 80], ['city', 60], ['address', 200]]) if (b[k] !== undefined) set[k] = str(b[k], max);
+  for (const [k, max] of [['pay', 60], ['ship', 60], ['source', 60], ['track', 80], ['note', 1000], ['name', 80], ['city', 60], ['address', 200]]) if (b[k] !== undefined) set[k] = str(b[k], max);
   if (b.phone !== undefined) set.phone = phoneNorm(b.phone);
   if (b.insta !== undefined) set.insta = instaNorm(b.insta);
   if (b.ship_fee !== undefined) set.ship_fee = money(need(dec(b.ship_fee, 0, 1e9), 'Доставка указана неверно'));
@@ -579,8 +584,9 @@ async function home(env) {
     env.DB.prepare(STOCK_SQL),
   ]);
   const { results: wr } = await env.DB.prepare(`SELECT COUNT(*) AS n FROM (${WAIT_SQL} WHERE w.done = 0) WHERE have > 0`).all();
+  const { results: bd } = await env.DB.prepare('SELECT id, name, insta FROM clients WHERE birthday = ? ORDER BY id LIMIT 20').bind(t.slice(5)).all();
   return json({
-    today: t, day: kpi(td, te), month: kpi(mo, me), series: ser.results, waits_ready: wr[0].n,
+    today: t, day: kpi(td, te), month: kpi(mo, me), series: ser.results, waits_ready: wr[0].n, bdays: bd,
     unpaid: { n: un.results[0].n, sum: money(un.results[0].s) }, fresh: nw.results[0].n,
     stock: { units: sk.results[0].units, cost: money(sk.results[0].cost), price: money(sk.results[0].price) },
   });
@@ -589,7 +595,7 @@ async function home(env) {
 async function report(env, url) {
   const from = okDay(url.searchParams.get('from'), kgDay().slice(0, 8) + '01'), to = okDay(url.searchParams.get('to'));
   const J = `FROM order_items i JOIN orders o ON o.id = i.order_id WHERE ${LIVE} AND o.day BETWEEN ? AND ?`;
-  const [k, e, ser, top, cats, pays, ships, dead, units, ec, sk] = await env.DB.batch([
+  const [k, e, ser, top, cats, pays, ships, dead, units, ec, sk, src] = await env.DB.batch([
     kpiSql(env, from, to), expSql(env, from, to),
     env.DB.prepare(`SELECT day, SUM(goods) AS goods, SUM(goods - cost) AS profit, COUNT(*) AS n FROM orders o WHERE ${LIVE} AND day BETWEEN ? AND ? GROUP BY day ORDER BY day`).bind(from, to),
     env.DB.prepare(`SELECT i.product_id, MAX(i.name) AS name, SUM(i.qty) AS qty, SUM(i.qty * i.price) AS rev, SUM(i.qty * (i.price - i.cost)) AS profit ${J} GROUP BY i.product_id ORDER BY qty DESC, rev DESC LIMIT 20`).bind(from, to),
@@ -601,15 +607,61 @@ async function report(env, url) {
     env.DB.prepare(`SELECT COALESCE(SUM(i.qty), 0) AS q ${J}`).bind(from, to),
     env.DB.prepare('SELECT category, SUM(amount) AS s FROM expenses WHERE day BETWEEN ? AND ? GROUP BY category ORDER BY s DESC').bind(from, to),
     env.DB.prepare(STOCK_SQL),
+    env.DB.prepare(`SELECT source, COUNT(*) AS n, SUM(goods) AS rev, SUM(goods - cost) AS profit FROM orders o WHERE ${LIVE} AND day BETWEEN ? AND ? GROUP BY source ORDER BY rev DESC`).bind(from, to),
   ]);
   return json({
-    from, to, kpi: { ...kpi(k, e), units: units.results[0].q }, series: ser.results, top: top.results, cats: cats.results,
+    from, to, sources: src.results, kpi: { ...kpi(k, e), units: units.results[0].q }, series: ser.results, top: top.results, cats: cats.results,
     pays: pays.results, ships: ships.results, dead: dead.results, exp_cats: ec.results,
     stock: { units: sk.results[0].units, cost: money(sk.results[0].cost), price: money(sk.results[0].price) },
   });
 }
 
 // ---------- маршруты ----------
+
+// ---------- клиенты: вернуть, поздравить, предложить новинку ----------
+
+async function reach(env) {
+  const { results } = await env.DB.prepare(`SELECT c.id, c.name, c.phone, c.insta, c.birthday, COUNT(o.id) AS n, COALESCE(SUM(o.goods), 0) AS spent, MAX(o.day) AS last,
+      (SELECT i.size FROM order_items i JOIN orders o2 ON o2.id = i.order_id WHERE o2.client_id = c.id AND i.size != '' AND o2.status NOT IN ('cancel', 'return')
+        GROUP BY i.size ORDER BY SUM(i.qty) DESC LIMIT 1) AS size
+    FROM clients c LEFT JOIN orders o ON o.client_id = c.id AND ${LIVE} GROUP BY c.id`).all();
+  return json({ today: kgDay(), clients: results });
+}
+// кому предложить товар: брали такой же размер (или такую же категорию, если у товара нет размеров), но этот товар ещё не покупали
+async function offer(env, id) {
+  const p = await env.DB.prepare('SELECT id, category FROM products WHERE id = ?').bind(id).first();
+  if (!p) throw new HttpError(404, 'Товар не найден');
+  const { results: vs } = await env.DB.prepare("SELECT DISTINCT size FROM variants WHERE product_id = ? AND qty > 0 AND gone = 0 AND size != ''").bind(id).all();
+  const sizes = new Set(vs.map((v) => v.size.toLowerCase()));
+  const { results } = await env.DB.prepare(`SELECT c.id, c.name, c.phone, c.insta, MAX(o.day) AS last, COUNT(DISTINCT o.id) AS n,
+      MAX(i.product_id = ?) AS bought, MAX(p.category = ? AND ? != '') AS cat, json_group_array(DISTINCT i.size) AS sizes
+    FROM clients c JOIN orders o ON o.client_id = c.id AND ${LIVE} JOIN order_items i ON i.order_id = o.id LEFT JOIN products p ON p.id = i.product_id
+    WHERE c.phone != '' OR c.insta != '' GROUP BY c.id`).bind(id, p.category, p.category).all();
+  const out = [];
+  for (const r of results) {
+    if (r.bought) continue;
+    const match = [...new Set(JSON.parse(r.sizes || '[]').filter((s) => s && sizes.has(String(s).toLowerCase())))];
+    if (sizes.size ? !match.length : !r.cat) continue;
+    out.push({ id: r.id, name: r.name, phone: r.phone, insta: r.insta, last: r.last, n: r.n, cat: !!r.cat, sizes: match });
+  }
+  out.sort((a, b) => b.cat - a.cat || String(b.last).localeCompare(String(a.last)));
+  return json({ category: p.category, clients: out.slice(0, 200) });
+}
+// для «Когда покупают»: время оформления заказов за 120 дней
+async function times(env) {
+  const from = kgDay(-120);
+  const { results } = await env.DB.prepare(`SELECT day, created FROM orders o WHERE ${LIVE} AND day >= ?`).bind(from).all();
+  return json({ from, orders: results });
+}
+// для достижений: всего продаж, выручка, постоянные клиенты, выручка по дням
+async function stats(env) {
+  const [a, d, rep] = await env.DB.batch([
+    env.DB.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(goods), 0) AS rev FROM orders o WHERE ${LIVE}`),
+    env.DB.prepare(`SELECT day, SUM(goods) AS goods FROM orders o WHERE ${LIVE} GROUP BY day ORDER BY day DESC LIMIT 1000`),
+    env.DB.prepare(`SELECT COUNT(*) AS n FROM (SELECT client_id FROM orders o WHERE ${LIVE} AND client_id IS NOT NULL GROUP BY client_id HAVING COUNT(*) >= 2)`),
+  ]);
+  return json({ today: kgDay(), orders: a.results[0].n, revenue: money(a.results[0].rev), repeat: rep.results[0].n, days: d.results.map((r) => [r.day, money(r.goods)]) });
+}
 
 export async function api(req, env, path) {
   const m = req.method, url = new URL(req.url), parts = path.split('/');
@@ -645,6 +697,11 @@ export async function api(req, env, path) {
     case 'POST waits/:id': return updateWait(env, id, b);
     case 'DELETE waits/:id': await env.DB.prepare('DELETE FROM waits WHERE id = ?').bind(id).run(); return json({ ok: true });
     case 'GET restock': return restock(env, url);
+    case 'GET reach': return reach(env);
+    case 'GET offer/:id': return offer(env, id);
+    case 'GET times': return times(env);
+    case 'GET stats': return stats(env);
+    case 'GET badge': return json({ fresh: (await env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE status = 'new'").first()).n });
     case 'GET expenses': return expenses(env, url);
     case 'POST expenses': return addExpense(env, b);
     case 'DELETE expenses/:id': await env.DB.prepare('DELETE FROM expenses WHERE id = ?').bind(id).run(); return json({ ok: true });

@@ -73,6 +73,10 @@
     target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
     face: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9v1M15 9v1M12 9v4h-1M9 16c1.7 1.2 4.3 1.2 6 0"/>',
     erase: '<path d="M21 5H9l-6 7 6 7h12z"/><path d="m12 9 6 6M18 9l-6 6"/>',
+    heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+    trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6"/>',
+    calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',
+    gift: '<rect x="4" y="9" width="16" height="12" rx="1"/><path d="M3 9h18M12 9v12M12 9c-2-4-6-4-6-1.5S10 9 12 9zM12 9c2-4 6-4 6-1.5S14 9 12 9z"/>',
   };
   const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
 
@@ -91,7 +95,7 @@
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* */ } };
   const localApi = () => (window.__sk || window.__skError ? Promise.resolve(window.__sk) : new Promise((r) => addEventListener('sk-ready', () => r(window.__sk), { once: true })));
-  const newDraft = () => ({ items: [], client: {}, ship: '', ship_fee: '', discount: '', pay: '', paid: false, day: '', note: '' });
+  const newDraft = () => ({ items: [], client: {}, ship: '', ship_fee: '', discount: '', pay: '', paid: false, day: '', note: '', source: '' });
   if (!S.draft || !Array.isArray(S.draft.items)) S.draft = newDraft();
   const saveDraft = () => { try { localStorage.setItem('sk_draft', JSON.stringify(S.draft)); } catch { /* */ } };
 
@@ -114,6 +118,7 @@
     const d = await r.json().catch(() => ({}));
     if (r.status === 401 && path !== 'login') { logout(); throw new Error(d.error || 'Войдите заново'); }
     if (!r.ok) { const e = new Error(d.error || 'Ошибка ' + r.status); e.status = r.status; e.data = d; throw e; }
+    if (body || method) scheduleBadge();
     return d;
   }
   async function loadProducts() {
@@ -225,7 +230,7 @@
   // ---------- оболочка и навигация ----------
   const NAV = [
     ['', 'home', 'Сводка', ''], ['products', 'box', 'Товары', ''], ['sell', 'plus', 'Продать', 'sell'], ['orders', 'bag', 'Заказы', ''],
-    ['clients', 'users', 'Клиенты', 'm-hide'], ['waits', 'clock', 'Ждут товар', 'm-hide'], ['restock', 'cart', 'Закупка', 'm-hide'], ['report', 'chart', 'Отчёты', 'm-hide'], ['expenses', 'wallet', 'Расходы', 'm-hide'], ['settings', 'gear', 'Настройки', 'm-hide'], ['more', 'more', 'Ещё', 'd-hide'],
+    ['clients', 'users', 'Клиенты', 'm-hide'], ['waits', 'clock', 'Ждут товар', 'm-hide'], ['restock', 'cart', 'Закупка', 'm-hide'], ['reach', 'heart', 'Вернуть клиентов', 'm-hide'], ['report', 'chart', 'Отчёты', 'm-hide'], ['expenses', 'wallet', 'Расходы', 'm-hide'], ['calc', 'calc', 'Калькулятор', 'm-hide'], ['ach', 'trophy', 'Достижения', 'm-hide'], ['settings', 'gear', 'Настройки', 'm-hide'], ['more', 'more', 'Ещё', 'd-hide'],
   ];
   const SECTION = { p: 'products', o: 'orders', c: 'clients' };
   function shell(name) {
@@ -238,7 +243,7 @@
     }
     $('.brand-name').textContent = S.set?.name || 'Склад';
     const sec = SECTION[name] || name;
-    const inMore = ['clients', 'waits', 'restock', 'report', 'expenses', 'settings'].includes(sec);
+    const inMore = ['clients', 'waits', 'restock', 'reach', 'calc', 'ach', 'report', 'expenses', 'settings'].includes(sec);
     for (const a of $$('[data-nav]')) a.classList.toggle('on', a.dataset.nav === sec || (a.dataset.nav === 'more' && inMore));
   }
   function top(title, actions = '', back = '') {
@@ -446,6 +451,7 @@
       ${LOCAL && S.products.length && backupDue() ? `<a class="alert warn" href="#/settings">${ic('download')}<span><b>Сохраните копию данных</b> — ${lastBackup() ? 'последняя была ' + dayRu(isoDay(new Date(lastBackup()))) : 'вы ещё ни разу не сохраняли'}. Всё хранится только в этом телефоне.</span>${ic('right')}</a>` : ''}
       ${!S.products.length ? `<div class="hint-card">${ic('box')}<div><b>Начните с товаров</b><p>Добавьте товар: фото, размеры, цвета, количество, себестоимость и цену продажи. Потом оформляйте продажи — остатки и прибыль посчитаются сами.</p><button class="btn primary" data-act="new">${ic('plus')} Добавить первый товар</button></div></div>` : ''}
       ${d.fresh ? `<a class="alert" href="#/orders" data-ost="new">${ic('truck')}<span><b>${d.fresh} ${plural(d.fresh, 'заказ ждёт', 'заказа ждут', 'заказов ждут')}</b> отправки</span>${ic('right')}</a>` : ''}
+      ${d.bdays?.length ? `<a class="alert bd" href="#/reach">${ic('gift')}<span><b>Сегодня день рождения у ${esc(d.bdays.slice(0, 3).map((c) => c.name || '@' + c.insta).join(', '))}${d.bdays.length > 3 ? ` и ещё ${d.bdays.length - 3}` : ''}</b> — поздравьте, сообщение готово</span>${ic('right')}</a>` : ''}
       ${d.waits_ready ? `<a class="alert ok" href="#/waits">${ic('clock')}<span><b>${d.waits_ready} ${plural(d.waits_ready, 'клиент ждёт', 'клиента ждут', 'клиентов ждут')}</b> — товар уже есть, напишите им</span>${ic('right')}</a>` : ''}
       ${d.unpaid.n ? `<a class="alert warn" href="#/orders" data-ost="unpaid">${ic('wallet')}<span><b>${d.unpaid.n} ${plural(d.unpaid.n, 'заказ', 'заказа', 'заказов')} не оплачено</b> на ${money(d.unpaid.sum)}</span>${ic('right')}</a>` : ''}
       <section class="card"><div class="card-h"><h3>Склад</h3><a href="#/products" class="link">Все товары ${ic('right')}</a></div>
@@ -659,6 +665,7 @@
         <div><span>Последняя продажа</span><b>${p.last_sale ? dayRu(p.last_sale) : '—'}</b></div></div>
         ${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}</section>
       <section class="card"><div class="card-h"><h3>Ждут этот товар</h3><button class="link" data-act="wadd">${ic('plus')} Клиент ждёт</button></div><div id="pwaits" class="wl"><p class="muted">Загрузка…</p></div></section>
+      <section class="card" id="offer" hidden></section>
       <section class="card"><h3>История движения</h3><div id="moves" class="muted">Загрузка…</div></section>
       <div class="danger-zone">
         <button class="btn ghost" data-act="arch">${ic('archive')} ${p.archived ? 'Вернуть из архива' : 'Убрать в архив'}</button>
@@ -679,8 +686,15 @@
         await run(b, async () => { await api('products/' + p.id, null, 'DELETE'); toast('Товар удалён'); await loadProducts(); location.hash = '#/products'; });
       },
     });
-    const [m, pw] = await Promise.all([api('moves/' + p.id).catch(() => ({ moves: [] })), api('waits?product=' + p.id).catch(() => ({ waits: [] }))]);
+    const [m, pw, of] = await Promise.all([api('moves/' + p.id).catch(() => ({ moves: [] })), api('waits?product=' + p.id).catch(() => ({ waits: [] })), p.archived || p.qty <= 0 ? null : api('offer/' + p.id).catch(() => null)]);
     if (!alive()) return;
+    if (of?.clients.length) {
+      const ob = $('#offer', view), n = of.clients.length;
+      ob.hidden = false;
+      ob.innerHTML = `<div class="card-h"><h3>Кому предложить</h3></div><p class="muted">${n} ${plural(n, 'клиент брал', 'клиента брали', 'клиентов брали')} ${of.clients.some((c) => c.sizes.length) ? 'такие же размеры' : 'похожие товары'}, но этот товар ещё не покупали — напишите им о нём.</p>
+        <button class="btn" data-act="offer">${ic('users')} Показать и написать</button>`;
+      S.acts.offer = () => offerSheet(p, of);
+    }
     let wl = pw.waits;
     const wbox = $('#pwaits', view);
     const drawW = () => {
@@ -726,6 +740,7 @@
         <label class="fld"><span>Себестоимость за 1 шт</span><input name="cost" inputmode="decimal" value="${inNum(p?.cost ?? '')}" placeholder="0"></label>
         <label class="fld"><span>Цена продажи</span><input name="price" inputmode="decimal" value="${inNum(p?.price ?? '')}" placeholder="0"></label>
       </div>
+      <button type="button" class="link calc-link" data-s="calc">${ic('calc')} Посчитать себестоимость из юаней / долларов</button>
       <label class="fld"><span>Цена до скидки — если товар со скидкой</span><input name="old_price" inputmode="decimal" value="${p?.old_price ? inNum(p.old_price) : ''}" placeholder="не обязательно"><small class="muted">Будет зачёркнута в карточке, сторис и тексте для Instagram.</small></label>
       <div class="margin muted"></div>
       <div class="fld"><span>Размеры</span><div class="chips" data-s="sizes"></div>
@@ -779,6 +794,9 @@
       else if (t.dataset.q) {
         const k = t.dataset.k, v = Math.max(0, (+st.qty.get(k) || 0) + +t.dataset.q);
         st.qty.set(k, v); drawChips();
+      } else if (t.dataset.s === 'calc') {
+        const cs = sheet('Калькулятор закупки', '<div class="calc-host"></div>');
+        calcBox($('.calc-host', cs), (r) => { f.cost.value = inNum(r.cost); f.price.value = inNum(r.price); margin(); cs.close(); toast('Себестоимость и цена вставлены'); });
       } else if (t.dataset.s === 'szadd') addTo(st.sizes, $('[data-s=szin]', el), 20);
       else if (t.dataset.s === 'cladd') addTo(st.colors, $('[data-s=clin]', el), 30);
       else if (t.dataset.s === 'rmph') {
@@ -946,6 +964,7 @@
           <label class="fld"><span>Город</span><input data-c="city" value="${esc(c.city || '')}" maxlength="60"></label></div>
         <label class="fld"><span>Адрес доставки</span><input data-c="address" value="${esc(c.address || '')}" maxlength="200"></label>
         ${c.id ? `<p class="muted small">Постоянный клиент · <button class="link" data-act="unlink">это другой человек</button></p>` : ''}
+        ${linesOf(S.set.sources).length ? `<div class="fld"><span>Откуда клиент</span><div class="chips src-chips">${uniq([...linesOf(S.set.sources), D.source].filter(Boolean)).map((x) => `<button type="button" class="chip${x === D.source ? ' on' : ''}" data-src="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>` : ''}
       </section>
       <section class="card"><h3>Доставка и оплата</h3>
         <div class="grid2"><label class="fld"><span>Доставка</span><select data-d="ship">${opt(ships, D.ship, 'Не указано')}</select></label>
@@ -1014,6 +1033,8 @@
       if (t.dataset.lf === 'qty') drawLines();
     };
     view.onclick = (e) => {
+      const sc = e.target.closest('[data-src]');
+      if (sc) { D.source = D.source === sc.dataset.src ? '' : sc.dataset.src; saveDraft(); $$('[data-src]', view).forEach((x) => x.classList.toggle('on', x.dataset.src === D.source)); return; }
       const sg = e.target.closest('[data-cid]');
       if (sg) {
         const x = clients.find((k) => k.id === +sg.dataset.cid);
@@ -1035,7 +1056,7 @@
     for (const it of D.items) if (Number.isNaN(parseNum(it.price))) { toast('Цена товара указана неверно', true); return; }
     const body = {
       items: D.items.map((i) => ({ variant_id: i.vid, qty: i.qty, price: parseNum(i.price) ?? 0 })),
-      client: D.client, ship: D.ship, ship_fee: D.ship_fee, discount: D.discount, pay: D.pay, paid: D.paid, day: D.day || today(), note: D.note, allow_minus: allowMinus,
+      client: D.client, ship: D.ship, ship_fee: D.ship_fee, discount: D.discount, pay: D.pay, paid: D.paid, day: D.day || today(), note: D.note, source: D.source, allow_minus: allowMinus,
     };
     let retry = false;
     await run(btn, async () => {
@@ -1045,6 +1066,7 @@
         await loadProducts();
         toast('Продажа оформлена');
         location.hash = '#/o/' + d.order.id;
+        setTimeout(celebrate, 700);
       } catch (e) {
         if (e.status === 409 && e.data?.short) { retry = e.message; return; }
         throw e;
@@ -1104,6 +1126,7 @@
     if (o.ship_fee || o.ship) L.push(`Доставка${o.ship ? ' (' + o.ship + ')' : ''}: ${o.ship_fee ? money(o.ship_fee) : 'бесплатно'}`);
     L.push(`Итого: ${money(orderTotal(o))}${o.paid ? ' — оплачено ✅' : ''}`);
     if (o.track) L.push(`Трек-номер: ${o.track}`);
+    if (!o.paid && S.set.pay_info) L.push(`Оплата: ${S.set.pay_info.replace(/\n+/g, ', ')}`);
     L.push('', `Спасибо за покупку! ${S.set.name || ''}`.trim());
     return L.join('\n');
   }
@@ -1124,10 +1147,12 @@
         <label class="fld"><span>Способ оплаты</span><select data-o="pay">${opt(pays, o.pay)}</select></label>
       </section>
       <section class="card"><h3>Покупатель</h3>
+        <label class="fld"><span>Откуда клиент</span><select data-o="source">${opt(linesOf(S.set.sources), o.source)}</select></label>
         <div class="who"><b>${esc(who(o))}</b>${o.insta ? `<span>@${esc(o.insta)}</span>` : ''}${o.phone ? `<span>${esc(phoneRu(o.phone))}</span>` : ''}${o.city || o.address ? `<span>${esc([o.city, o.address].filter(Boolean).join(', '))}</span>` : ''}</div>
         <div class="acts">
           ${wa ? `<a class="btn" href="https://wa.me/${wa}?text=${encodeURIComponent(clientMsg(o))}" target="_blank" rel="noopener">${ic('chat')} WhatsApp</a><a class="btn" href="tel:+${wa}">${ic('phone')} Позвонить</a>` : ''}
           ${o.insta ? `<a class="btn" href="https://ig.me/m/${encodeURIComponent(o.insta)}" target="_blank" rel="noopener">${ic('insta')} Direct</a>` : ''}
+          <button class="btn primary" data-act="rcpt">${ic('image')} Чек картинкой</button>
           <button class="btn" data-act="msg">${ic('copy')} Текст для клиента</button>
           ${o.client_id ? `<a class="btn ghost" href="#/c/${o.client_id}">${ic('users')} Карточка клиента</a>` : ''}
         </div></section>
@@ -1165,9 +1190,10 @@
       toast(msg); render();
     });
     view.onclick = (e) => { const s = e.target.closest('[data-st]'); if (s && s.dataset.st !== o.status) upd(s, { status: s.dataset.st }, `Статус: ${STATUS[s.dataset.st]}`); };
-    view.onchange = (e) => { if (e.target.dataset.o === 'pay') upd(null, { pay: e.target.value }, 'Сохранено'); };
+    view.onchange = (e) => { const k = e.target.dataset.o; if (k === 'pay' || k === 'source') upd(null, { [k]: e.target.value }, 'Сохранено'); };
     Object.assign(S.acts, {
       paid: (b) => upd(b, { paid: !o.paid }, o.paid ? 'Отмечено: не оплачено' : 'Оплата получена'),
+      rcpt: (b) => run(b, async () => offerImage(await receiptImage(o), 'Чек для клиента', `Отправьте клиенту в WhatsApp или Direct.${!o.paid && !S.set.pay_info ? ' Чтобы в чеке было «Куда оплатить», впишите реквизиты в Настройках.' : ''}`)),
       msg: () => { const el = sheet('Текст для клиента', `<textarea class="ig-text" rows="10">${esc(clientMsg(o))}</textarea><button class="btn primary wide" data-s="c">${ic('copy')} Скопировать</button>`); $('[data-s=c]', el).onclick = () => copy($('textarea', el).value); },
       osave: (b) => { const f = $('[data-s=of]', view); upd(b, { ship: f.ship.value, ship_fee: f.ship_fee.value, track: f.track.value, city: f.city.value, address: f.address.value, note: f.note.value }, 'Сохранено'); },
       cancel: async (b) => { if (await ask('Отменить заказ? Товар вернётся на склад.', 'Отменить заказ', true)) upd(b, { status: 'cancel' }, 'Заказ отменён, товар на складе'); },
@@ -1222,6 +1248,9 @@
         <div class="grid2"><label class="fld"><span>Instagram</span><input name="insta" value="${c.insta ? '@' + esc(c.insta) : ''}" maxlength="60"></label>
           <label class="fld"><span>Город</span><input name="city" value="${esc(c.city)}" maxlength="60"></label></div>
         <label class="fld"><span>Адрес</span><input name="address" value="${esc(c.address)}" maxlength="200"></label>
+        <div class="fld"><span>День рождения</span><div class="bd-sel"><select name="bd_d" aria-label="День"><option value="">день</option>${Array.from({ length: 31 }, (_, i) => `<option value="${pad(i + 1)}"${c.birthday && +c.birthday.slice(3) === i + 1 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select>
+          <select name="bd_m" aria-label="Месяц"><option value="">месяц</option>${MON_G.map((m, i) => `<option value="${pad(i + 1)}"${c.birthday && +c.birthday.slice(0, 2) === i + 1 ? ' selected' : ''}>${m}</option>`).join('')}</select></div>
+          <small class="muted">В день рождения Склад напомнит поздравить и подготовит сообщение со скидкой.</small></div>
         <label class="fld"><span>Заметка</span><textarea name="note" rows="2" maxlength="1000" placeholder="Размер, любимые цвета, особенности">${esc(c.note)}</textarea></label>
         <button class="btn primary" data-act="csave">Сохранить</button></form></section>
       <section class="card"><h3>Заказы</h3>${os.length ? os.map(orderCard).join('') : '<p class="muted">Заказов нет</p>'}</section>
@@ -1229,7 +1258,8 @@
     Object.assign(S.acts, {
       csave: (b) => run(b, async () => {
         const f = $('[data-s=cf]', view);
-        await api('clients/' + id, { name: f.name.value, phone: f.phone.value, insta: f.insta.value, city: f.city.value, address: f.address.value, note: f.note.value });
+        if (!!f.bd_d.value !== !!f.bd_m.value) throw new Error('Выберите и день, и месяц рождения');
+        await api('clients/' + id, { name: f.name.value, phone: f.phone.value, insta: f.insta.value, city: f.city.value, address: f.address.value, note: f.note.value, birthday: f.bd_d.value ? `${f.bd_m.value}-${f.bd_d.value}` : '' });
         S.clients = null; S.orders = null; toast('Сохранено'); render();
       }),
       sellto: () => { S.draft.client = { id: c.id, name: c.name, phone: phoneRu(c.phone), insta: c.insta ? '@' + c.insta : '', city: c.city, address: c.address }; saveDraft(); location.hash = '#/sell'; },
@@ -1282,6 +1312,8 @@
         <section class="card"><h3>Доставка</h3>${tbl(['Способ', 'Заказов'], d.ships.map((r) => [esc(r.ship || 'Не указано'), r.n]))}</section>
         <section class="card"><h3>Расходы по статьям</h3>${tbl(['Статья', 'Сумма'], d.exp_cats.map((r) => [esc(r.category), money(r.s)]))}</section>
       </div>
+      ${sourcesCard(d)}
+      <section class="card" id="btime"><h3>Когда покупают</h3><p class="muted">Загрузка…</p></section>
       <section class="card"><h3>Склад сейчас</h3><div class="mini">
         <div><span>Штук на складе</span><b>${num(d.stock.units)}</b></div><div><span>По себестоимости</span><b>${money(d.stock.cost)}</b></div>
         <div><span>По цене продажи</span><b>${money(d.stock.price)}</b></div><div><span>Будущая прибыль</span><b class="pos">${money(d.stock.price - d.stock.cost)}</b></div></div></section>
@@ -1290,12 +1322,13 @@
       <div class="acts"><button class="btn primary" data-act="sumimg">${ic('image')} Итоги картинкой</button><button class="btn ghost" data-act="ocsv">${ic('download')} Продажи за период в Excel</button></div>`;
     S.acts.sumimg = (b) => run(b, async () => offerImage(await summaryImage(d, from, to), 'Итоги картинкой', IMG_HINT));
     wireCharts(view);
+    bestTimeCard($('#btime', view));
     view.onclick = (e) => { const c = e.target.closest('[data-per]'); if (c) { S.f.rper = c.dataset.per; render(); } };
     view.onchange = (e) => { if (e.target.dataset.r) { S.f[e.target.dataset.r] = e.target.value; render(); } };
     S.acts.ocsv = (b) => run(b, async () => {
       const { orders } = await api(`orders?from=${from}&to=${to}&limit=20000`);
-      const rows = [['№', 'Дата', 'Статус', 'Оплачен', 'Оплата', 'Покупатель', 'Телефон', 'Instagram', 'Город', 'Доставка', 'Товар', 'Размер', 'Цвет', 'Кол-во', 'Цена', 'Себестоимость', 'Скидка заказа', 'Доставка (клиент)', 'Сумма заказа', 'Прибыль заказа']];
-      for (const o of orders.slice().reverse()) o.items.forEach((i, n) => rows.push([o.id, o.day, STATUS[o.status], o.paid ? 'да' : 'нет', o.pay, o.name, o.phone ? '+' + o.phone : '', o.insta ? '@' + o.insta : '', o.city, o.ship, i.name, i.size, i.color, i.qty, i.price, i.cost,
+      const rows = [['№', 'Дата', 'Статус', 'Оплачен', 'Оплата', 'Покупатель', 'Телефон', 'Instagram', 'Город', 'Доставка', 'Откуда клиент', 'Товар', 'Размер', 'Цвет', 'Кол-во', 'Цена', 'Себестоимость', 'Скидка заказа', 'Доставка (клиент)', 'Сумма заказа', 'Прибыль заказа']];
+      for (const o of orders.slice().reverse()) o.items.forEach((i, n) => rows.push([o.id, o.day, STATUS[o.status], o.paid ? 'да' : 'нет', o.pay, o.name, o.phone ? '+' + o.phone : '', o.insta ? '@' + o.insta : '', o.city, o.ship, o.source, i.name, i.size, i.color, i.qty, i.price, i.cost,
         n ? '' : o.discount, n ? '' : o.ship_fee, n ? '' : orderTotal(o), n ? '' : Math.round((o.goods - o.cost) * 100) / 100]));
       csv(`продажи-${from}-${to}.csv`, rows);
     });
@@ -1357,11 +1390,13 @@
           <label class="fld"><span>WhatsApp для заказов</span><input name="wa" value="${esc(s.wa)}" inputmode="tel" maxlength="30"></label></div>
         <div class="grid2"><label class="fld"><span>Валюта</span><input name="currency" value="${esc(s.currency)}" maxlength="12"></label>
           <label class="fld"><span>«Заканчивается», когда осталось</span><input name="low" value="${esc(s.low)}" inputmode="numeric"></label></div>
+        <label class="fld"><span>Реквизиты для оплаты</span><textarea name="pay_info" rows="2" maxlength="300" placeholder="Например: MBank 0700 123 456 (Айгуль К.)">${esc(s.pay_info || '')}</textarea><small class="muted">Попадут в чек и текст для клиента, если заказ ещё не оплачен.</small></label>
         <label class="fld"><span>Размеры для быстрого выбора (через пробел)</span><input name="sizes" value="${esc(s.sizes)}" maxlength="400"><small class="muted">Например: 42 44 46 48 50 или S M L XL</small></label>
         <div class="grid3">
           <label class="fld"><span>Способы оплаты</span><textarea name="pays" rows="5">${esc(s.pays)}</textarea></label>
           <label class="fld"><span>Способы доставки</span><textarea name="ships" rows="5">${esc(s.ships)}</textarea></label>
           <label class="fld"><span>Статьи расходов</span><textarea name="exp_cats" rows="5">${esc(s.exp_cats)}</textarea></label>
+          <label class="fld"><span>Откуда приходят клиенты</span><textarea name="sources" rows="5">${esc(s.sources || '')}</textarea></label>
         </div><small class="muted">Каждый вариант — с новой строки.</small>
         <button class="btn primary" data-act="ssave">Сохранить</button></form></section>
       <section class="card"><h3>Выгрузка в Excel</h3><div class="acts">
@@ -1370,6 +1405,7 @@
         <a class="btn" href="#/clients">${ic('users')} Клиенты — на их странице</a></div></section>
       ${LOCAL ? `
       <section class="card"><h3>Код для входа</h3><div id="sec"><p class="muted">…</p></div></section>
+      <section class="card"><h3>Цифра на значке</h3><div id="badge-set"></div></section>
       <section class="card"><h3>Копия данных</h3>
         <p class="muted">Все товары, продажи, клиенты и фото хранятся <b>только в этом телефоне</b>. Раз в неделю сохраняйте копию — отправьте файл себе в Telegram или сохраните в «Файлы». Если телефон потеряется или сломается, копию можно загрузить на новом телефоне.</p>
         <p>Последняя копия: <b>${lastBackup() ? new Date(lastBackup()).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : 'ещё не сохраняли'}</b></p>
@@ -1386,10 +1422,11 @@
       <div class="danger-zone"><button class="btn ghost" data-act="logout">${ic('logout')} Выйти</button></div>`}`;
     view.onchange = (e) => { if (e.target.dataset.s === 'restore') { restoreBackup(e.target.files[0]); e.target.value = ''; } };
     if ($('#sec', view)) securityCard($('#sec', view));
+    if ($('#badge-set', view)) badgeCard($('#badge-set', view));
     Object.assign(S.acts, {
       ssave: (b) => run(b, async () => {
         const f = $('[data-s=sf]', view), body = {};
-        for (const k of ['name', 'insta', 'wa', 'currency', 'low', 'sizes', 'pays', 'ships', 'exp_cats']) body[k] = f[k].value;
+        for (const k of ['name', 'insta', 'wa', 'currency', 'low', 'sizes', 'pays', 'ships', 'exp_cats', 'sources', 'pay_info']) body[k] = f[k].value;
         S.set = (await api('settings', body)).settings; toast('Сохранено'); render();
       }),
       psave: (b) => run(b, async () => {
@@ -1411,7 +1448,7 @@
   }
   function moreView(view) {
     top('Ещё');
-    const L = [['clients', 'users', 'Клиенты', 'кто покупает и сколько'], ['waits', 'clock', 'Ждут товар', 'кто ждёт размер — напомнить после прихода'], ['restock', 'cart', 'Закупка', 'что и сколько докупить'], ['report', 'chart', 'Отчёты', 'выручка, прибыль, итоги картинкой'], ['expenses', 'wallet', 'Расходы', 'реклама, аренда, упаковка'], ['settings', 'gear', 'Настройки', 'магазин, оплата, доставка, пароль']];
+    const L = [['clients', 'users', 'Клиенты', 'кто покупает и сколько'], ['waits', 'clock', 'Ждут товар', 'кто ждёт размер — напомнить после прихода'], ['restock', 'cart', 'Закупка', 'что и сколько докупить'], ['reach', 'heart', 'Вернуть клиентов', 'давно не покупали, дни рождения'], ['calc', 'calc', 'Калькулятор закупки', 'юани и карго → себестоимость и цена'], ['ach', 'trophy', 'Достижения', 'рекорды, серии, салют за успехи'], ['report', 'chart', 'Отчёты', 'выручка, прибыль, итоги картинкой'], ['expenses', 'wallet', 'Расходы', 'реклама, аренда, упаковка'], ['settings', 'gear', 'Настройки', 'магазин, оплата, доставка, пароль']];
     view.innerHTML = `<div class="more">${L.map(([h, i, t, s]) => `<a href="#/${h}" class="more-a">${ic(i)}<span><b>${t}</b><small>${s}</small></span>${ic('right')}</a>`).join('')}</div>`;
   }
 
@@ -1958,9 +1995,362 @@
     };
   }
 
-  const VIEWS = { waits: waitsView, restock: restockView, '': homeView, products: productsView, p: productView, sell: sellView, orders: ordersView, o: orderView, clients: clientsView, c: clientView, report: reportView, expenses: expensesView, settings: settingsView, more: moreView };
+  // ---------- чек для клиента картинкой ----------
+  async function receiptImage(o) {
+    await fontsReady();
+    const W = 1080, [t, g] = canvas(W, 4200), X = 90, R = W - 90;
+    const items = o.items.slice(0, 14), sub = o.items.reduce((a, i) => a + i.qty * i.price, 0);
+    const imgs = await Promise.all(items.map((i) => loadImg(S.pmap.get(i.product_id)?.photo_url)));
+    const line = (y) => { g.fillStyle = '#efe6dd'; g.fillRect(X, y, R - X, 2); };
+    const row = (l, v, y, bold = false) => {
+      g.textAlign = 'left'; g.fillStyle = bold ? '#1f1b17' : '#7b716a'; g.font = `${bold ? 800 : 600} ${bold ? 40 : 32}px ${FONT}`; g.fillText(l, X, y);
+      g.textAlign = 'right'; g.fillStyle = '#1f1b17'; g.font = `${bold ? 800 : 700} ${bold ? 40 : 32}px ${FONT}`; g.fillText(v, R, y);
+    };
+    let y = 300;
+    const name = who(o);
+    g.textAlign = 'left'; g.fillStyle = '#7b716a'; g.font = `600 28px ${FONT}`; g.fillText('Покупатель', X, y);
+    g.fillStyle = '#1f1b17'; g.font = `800 42px ${FONT}`; g.fillText(wrap(g, name, R - X, 1)[0] || '', X, y + 52);
+    y += 92; line(y); y += 36;
+    items.forEach((i, k) => {
+      photo(g, imgs[k], X, y, 112, 112, 22, i.name);
+      g.textAlign = 'left'; g.fillStyle = '#1f1b17'; g.font = `700 34px ${FONT}`;
+      g.fillText(wrap(g, i.name, 520, 1)[0] || '', X + 140, y + 40);
+      g.fillStyle = '#7b716a'; g.font = `600 28px ${FONT}`;
+      g.fillText([vlabel(i), `${i.qty} × ${money(i.price)}`].filter(Boolean).join(' · '), X + 140, y + 84);
+      g.textAlign = 'right'; g.fillStyle = '#1f1b17'; g.font = `800 34px ${FONT}`; g.fillText(money(i.qty * i.price), R, y + 60);
+      y += 140;
+    });
+    if (o.items.length > items.length) { g.textAlign = 'left'; g.fillStyle = '#7b716a'; g.font = `600 28px ${FONT}`; g.fillText(`и ещё ${o.items.length - items.length} …`, X, y + 10); y += 50; }
+    y += 6; line(y); y += 60;
+    row('Товары', money(sub), y); y += 54;
+    if (o.discount) { row('Скидка', '−' + money(o.discount), y); y += 54; }
+    if (o.ship_fee || o.ship) { row(`Доставка${o.ship ? ' · ' + o.ship : ''}`, o.ship_fee ? money(o.ship_fee) : 'бесплатно', y); y += 54; }
+    y += 14;
+    g.textAlign = 'left'; g.fillStyle = '#1f1b17'; g.font = `800 46px ${FONT}`; g.fillText('Итого', X, y + 16);
+    g.textAlign = 'right'; fit(g, money(orderTotal(o)), 600, 64); g.fillStyle = grad(g, R - 500, y - 40, R, y + 20); g.fillText(money(orderTotal(o)), R, y + 20);
+    y += 70;
+    // оплата
+    const paidT = o.paid ? `Оплачено ✓${o.pay ? ' · ' + o.pay : ''}` : `К оплате: ${money(orderTotal(o))}`;
+    g.font = `800 32px ${FONT}`; const pw = g.measureText(paidT).width + 56;
+    g.fillStyle = o.paid ? '#e2f2e8' : '#fbefd9'; rr(g, X, y, pw, 64, 32); g.fill();
+    g.fillStyle = o.paid ? '#2b7a52' : '#a86a12'; g.textAlign = 'left'; g.fillText(paidT, X + 28, y + 43);
+    y += 96;
+    const pay = !o.paid ? linesOf(S.set.pay_info) : [];
+    if (pay.length) {
+      g.font = `700 34px ${FONT}`;
+      const pl = pay.flatMap((l) => wrap(g, l, R - X - 60, 2));
+      g.fillStyle = '#f7f1eb'; rr(g, X, y, R - X, 84 + pl.length * 48, 28); g.fill();
+      g.fillStyle = '#7b716a'; g.font = `600 28px ${FONT}`; g.fillText('Куда оплатить', X + 30, y + 50);
+      g.fillStyle = '#1f1b17'; g.font = `700 34px ${FONT}`;
+      pl.forEach((l, k) => g.fillText(l, X + 30, y + 100 + k * 48));
+      y += 84 + pl.length * 48 + 30;
+    }
+    if (o.track) { g.fillStyle = '#7b716a'; g.font = `600 30px ${FONT}`; g.fillText(`Трек-номер: ${o.track}`, X, y + 30); y += 70; }
+    y += 20; line(y); y += 74;
+    g.textAlign = 'center'; g.fillStyle = '#1f1b17'; g.font = `800 40px ${FONT}`; g.fillText('Спасибо за покупку! 💕', W / 2, y);
+    const wa = waNum(S.set.wa), foot = [wa ? 'WhatsApp ' + phoneRu(wa) : '', S.set.insta ? '@' + S.set.insta : ''].filter(Boolean).join(' · ');
+    if (foot) { g.fillStyle = '#7b716a'; fit(g, foot, R - X, 30, 600); g.fillText(foot, W / 2, y + 52); y += 52; }
+    const H = Math.min(4200, y + 110);
+    // фон, шапка и карточка — на итоговой картинке нужной высоты
+    const [c, h] = canvas(W, H);
+    h.fillStyle = '#f7f1eb'; h.fillRect(0, 0, W, H);
+    h.fillStyle = grad(h, 0, 0, W, 300); h.fillRect(0, 0, W, 300);
+    const shop = S.set.name || 'Склад';
+    h.textAlign = 'left'; h.fillStyle = '#fff'; fit(h, shop, 560, 50); h.fillText(shop, 70, 104);
+    if (S.set.insta) { h.font = `600 30px ${FONT}`; h.fillStyle = 'rgba(255,255,255,.85)'; h.fillText('@' + S.set.insta, 70, 150); }
+    h.textAlign = 'right'; h.fillStyle = '#fff'; h.font = `800 44px ${FONT}`; h.fillText(`Заказ №${o.id}`, W - 70, 104);
+    h.font = `600 30px ${FONT}`; h.fillStyle = 'rgba(255,255,255,.85)'; h.fillText(dayRu(o.day) + (o.day.slice(0, 4) === today().slice(0, 4) ? ' ' + o.day.slice(0, 4) : ''), W - 70, 150);
+    h.save(); h.shadowColor = 'rgba(60,30,40,.18)'; h.shadowBlur = 50; h.shadowOffsetY = 16; h.fillStyle = '#fff'; rr(h, 40, 210, W - 80, H - 250, 44); h.fill(); h.restore();
+    h.drawImage(t, 0, 0);
+    return toFile(c, `chek-${o.id}.jpg`);
+  }
+
+  // ---------- откуда клиенты и окупаемость рекламы ----------
+  const AD_RE = /реклам|таргет/i;
+  function sourcesCard(d) {
+    const rows = d.sources.map((r) => [esc(r.source || 'Не указано'), r.n, num(r.rev), `<span class="${r.profit < 0 ? 'neg' : ''}">${num(r.profit)}</span>`]);
+    const spend = d.exp_cats.filter((r) => AD_RE.test(r.category)).reduce((a, r) => a + r.s, 0);
+    const ad = d.sources.filter((r) => AD_RE.test(r.source)), adN = ad.reduce((a, r) => a + r.n, 0), adRev = ad.reduce((a, r) => a + r.rev, 0), adP = ad.reduce((a, r) => a + r.profit, 0);
+    const none = d.sources.find((r) => !r.source)?.n || 0, all = d.sources.reduce((a, r) => a + r.n, 0);
+    const roi = spend || adN ? `<div class="roi ${spend && adP >= spend ? 'ok' : spend ? 'bad' : ''}">${ic(spend && adP >= spend ? 'check' : 'chart')}<span>На рекламу потрачено <b>${money(spend)}</b>. Клиенты с рекламы: ${adN} ${plural(adN, 'заказ', 'заказа', 'заказов')} на ${money(adRev)}, прибыль с товаров ${money(adP)}.
+      ${spend ? (adP >= spend ? `<b>Реклама окупилась:</b> каждый 1 ${esc(cur())} рекламы вернул ${num(adP / spend)} ${esc(cur())} прибыли.` : `<b>Пока не окупилась:</b> прибыль меньше затрат на ${money(spend - adP)}.`) : 'Расходы на рекламу не записаны — добавьте их в «Расходы».'}</span></div>` : '';
+    return `<section class="card"><h3>Откуда клиенты</h3>${rows.length ? `<div class="tbl-wrap"><table class="rep"><thead><tr><th>Откуда</th><th class="num">Заказов</th><th class="num">Выручка, ${esc(cur())}</th><th class="num">Прибыль</th></tr></thead><tbody>${rows.map((r) => `<tr>${r.map((x, i) => `<td${i ? ' class="num"' : ''}>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="muted">Нет данных за период</p>'}
+      ${roi}${none && none >= all / 2 ? '<p class="muted small">Отмечайте при продаже, откуда пришёл клиент, — тогда станет видно, что приносит деньги.</p>' : ''}</section>`;
+  }
+
+  // ---------- когда покупают: дни недели и часы ----------
+  const WD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], WD_FULL = ['понедельник', 'вторник', 'среду', 'четверг', 'пятницу', 'субботу', 'воскресенье'];
+  function hbars(vals, labels, unit) {
+    const max = Math.max(1, ...vals);
+    return `<div class="hbars">${vals.map((v, i) => `<div class="hb${v === max && v ? ' top' : ''}" title="${esc(labels[i])}: ${v} ${unit(v)}"><em>${v === max && v ? v : ''}</em><i style="height:${v ? Math.max(6, Math.round((v / max) * 100)) : 2}%"></i><span>${esc(labels[i])}</span></div>`).join('')}</div>`;
+  }
+  async function bestTimeCard(box) {
+    const d = await api('times').catch(() => null);
+    if (!d) { box.remove(); return; }
+    const list = d.orders.filter((o) => isoDay(new Date(o.created)) === o.day);
+    const head = '<h3>Когда покупают</h3>';
+    if (list.length < 10) { box.innerHTML = `${head}<p class="muted">Пока мало данных: нужно хотя бы 10 заказов, оформленных в день покупки (сейчас ${list.length}). Потом здесь появятся лучшие дни и часы для постов.</p>`; return; }
+    const wd = Array(7).fill(0), hr = Array(8).fill(0);
+    for (const o of list) { const t = new Date(o.created); wd[(t.getDay() + 6) % 7]++; hr[Math.floor(t.getHours() / 3)]++; }
+    const wmax = Math.max(...wd), hmax = Math.max(...hr), hi = hr.indexOf(hmax);
+    const days = wd.map((v, i) => [v, i]).filter(([v]) => v >= wmax * 0.85).sort((a, b) => b[0] - a[0]).slice(0, 2).map(([, i]) => WD_FULL[i]);
+    const unit = (v) => plural(v, 'заказ', 'заказа', 'заказов');
+    box.innerHTML = `${head}<p class="bt-sum">Чаще всего покупают <b>в ${days.join(' и в ')}</b>, <b>с ${hi * 3} до ${hi * 3 + 3} ч</b>. Выкладывайте сторис и Reels за час-два до этого — так их увидят перед покупкой.</p>
+      <div class="two-bars"><div><small class="muted">По дням недели</small>${hbars(wd, WD, unit)}</div>
+        <div><small class="muted">По времени суток, часы</small>${hbars(hr, hr.map((_, i) => `${i * 3}–${i * 3 + 3}`), unit)}</div></div>
+      <p class="muted small">По ${list.length} ${unit(list.length)} за 4 месяца, по времени, когда заказ записан в приложение. Если вы записываете заказы позже, время будет неточным.</p>`;
+  }
+
+  // ---------- написать клиенту: строка с готовым сообщением ----------
+  const marksGet = () => { try { return JSON.parse(lsGet('sk_reach') || '{}'); } catch { return {}; } };
+  const markSet = (k) => { const m = marksGet(); m[k] = Date.now(); lsSet('sk_reach', JSON.stringify(m)); };
+  function msgRow(c, msg, sub, key) {
+    const wa = waNum(c.phone), nm = c.name || (c.insta ? '@' + c.insta : phoneRu(c.phone)), mk = marksGet()[key];
+    return `<div class="wt${mk ? ' done' : ''}" data-mk="${esc(key)}"><a href="#/c/${c.id}" class="av">${initials(nm)}</a>
+      <div class="wt-b"><b>${esc(nm)}</b><small>${sub}</small>${mk ? `<small class="ok-t">написали ${dayRu(isoDay(new Date(mk)))}</small>` : ''}</div>
+      <div class="wt-a">${wa ? `<a class="icon-btn wa" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" data-sent aria-label="Написать в WhatsApp">${ic('chat')}</a>` : ''}
+        ${c.insta ? `<a class="icon-btn" href="https://ig.me/m/${encodeURIComponent(c.insta)}" target="_blank" rel="noopener" data-sent data-copy="${esc(msg)}" aria-label="Написать в Direct">${ic('insta')}</a>` : ''}</div></div>`;
+  }
+  function wireMsgs(box) {
+    box.onclick = (e) => {
+      const a = e.target.closest('[data-sent]');
+      if (!a) return;
+      if (a.dataset.copy) { copy(a.dataset.copy); setTimeout(() => toast('Текст скопирован — вставьте его в Direct'), 50); }
+      const row = a.closest('[data-mk]');
+      markSet(row.dataset.mk); row.classList.add('done');
+    };
+  }
+
+  // ---------- вернуть клиентов: давно не покупали и дни рождения ----------
+  const MON_G = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  const bdRu = (b) => `${+b.slice(3)} ${MON_G[+b.slice(0, 2) - 1]}`;
+  const daysTo = (b, t) => {
+    const t0 = new Date(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8), 12);
+    let d = new Date(t0.getFullYear(), +b.slice(0, 2) - 1, +b.slice(3), 12);
+    if (d < t0) d = new Date(t0.getFullYear() + 1, +b.slice(0, 2) - 1, +b.slice(3), 12);
+    return Math.round((d - t0) / 864e5);
+  };
+  const sleepMsg = (c) => `Здравствуйте${c.name ? ', ' + c.name : ''}! Давно вас не видели 💕 У нас много новинок${c.size ? ` — подберём в вашем размере ${c.size}` : ''}. Прислать фото?${S.set.insta ? `\nВсе новинки: instagram.com/${S.set.insta}` : ''}${S.set.name ? '\n— ' + S.set.name : ''}`;
+  const bdMsg = (c) => `${c.name || 'Здравствуйте'}, с днём рождения! 🎉 Желаем красоты, радости и любви 💕 В подарок — скидка 10% на любую покупку в течение недели.${S.set.name ? '\n— ' + S.set.name : ''}`;
+  async function reachView(view, _, alive) {
+    top('Вернуть клиентов');
+    const d = await api('reach');
+    if (!alive()) return;
+    const days = S.f.rd || 60, t = d.today, year = t.slice(0, 4);
+    const since = addDays(t, -days), M = marksGet();
+    const sleep = d.clients.filter((c) => c.n > 0 && c.last < since && (c.phone || c.insta))
+      .sort((a, b) => (!!M['s' + a.id] - !!M['s' + b.id]) || b.spent - a.spent).slice(0, 150);
+    const bd = d.clients.filter((c) => c.birthday && (c.phone || c.insta)).map((c) => ({ ...c, in: daysTo(c.birthday, t) })).filter((c) => c.in <= 7).sort((a, b) => a.in - b.in);
+    const when = (n) => (n === 0 ? '<span class="ok-t">сегодня 🎂</span>' : n === 1 ? 'завтра' : `через ${n} ${plural(n, 'день', 'дня', 'дней')}`);
+    const ago = (day) => { const n = Math.round((new Date(t) - new Date(day)) / 864e5); return `${n} ${plural(n, 'день', 'дня', 'дней')} назад`; };
+    view.innerHTML = `<p class="muted small">Напомните о себе тем, кто давно не покупал, и поздравьте с днём рождения — сообщение уже готово. Нажмите WhatsApp или Direct.</p>
+      <section class="card"><h3>Дни рождения на неделе</h3><div class="wl" data-l="bd">${bd.length ? bd.map((c) => msgRow(c, bdMsg(c), `${when(c.in)} · ${bdRu(c.birthday)}`, `b${c.id}-${year}`)).join('')
+        : '<p class="muted">На этой неделе дней рождения нет. Дату рождения можно вписать в карточке клиента.</p>'}</div></section>
+      <section class="card"><div class="card-h"><h3>Давно не покупали</h3></div>
+        <div class="chips">${[30, 60, 90, 180].map((n) => `<button class="chip${days === n ? ' on' : ''}" data-rd="${n}">больше ${n} дней</button>`).join('')}</div>
+        <div class="wl" data-l="sl">${sleep.length ? sleep.map((c) => msgRow(c, sleepMsg(c), `последний заказ ${ago(c.last)} · ${c.n} ${plural(c.n, 'заказ', 'заказа', 'заказов')} на ${money(c.spent)}${c.size ? ' · размер ' + esc(c.size) : ''}`, 's' + c.id)).join('')
+          : `<p class="muted">Таких клиентов нет — все покупали за последние ${days} дней 👍</p>`}</div></section>`;
+    for (const b of $$('.wl', view)) wireMsgs(b);
+    view.onclick = (e) => { const c = e.target.closest('[data-rd]'); if (c) { S.f.rd = +c.dataset.rd; render(); } };
+  }
+
+  // ---------- кому предложить товар ----------
+  function offerSheet(p, d) {
+    const sizes = (c) => (c.sizes.length ? `, есть ваш размер ${c.sizes.join(', ')}` : '');
+    const msg = (c) => `Здравствуйте${c.name ? ', ' + c.name : ''}! У нас новинка 💕 ${p.name} — ${priceTxt(p)}${sizes(c)}. Прислать фото?${S.set.name ? '\n— ' + S.set.name : ''}`;
+    const el = sheet('Кому предложить', `<p class="muted small">Клиенты, которые брали ${d.clients.some((c) => c.sizes.length) ? 'такие же размеры' : 'похожие товары'}, но этот товар ещё не покупали. Сначала можно сохранить картинку товара, потом нажать WhatsApp или Direct — текст уже готов.</p>
+      <button class="btn wide" data-s="pic">${ic('image')} Картинка товара для отправки</button>
+      <div class="wl">${d.clients.map((c) => msgRow(c, msg(c), [c.cat && d.category ? 'покупали: ' + esc(d.category.toLowerCase()) : '', c.sizes.length ? 'размер ' + esc(c.sizes.join(', ')) : '', 'последний заказ ' + dayRu(c.last)].filter(Boolean).join(' · '), `o${p.id}-${c.id}`)).join('')}</div>`, { wide: true });
+    wireMsgs($('.wl', el));
+    $('[data-s=pic]', el).onclick = (e) => run(e.currentTarget, async () => offerImage(await storyImage(p), 'Картинка товара', IMG_HINT));
+  }
+
+  // ---------- калькулятор закупки: юани / доллары + карго → себестоимость в сомах ----------
+  function calcBox(root, onApply) {
+    const st = { cur: 'cny', markup: '100' };
+    try { Object.assign(st, JSON.parse(lsGet('sk_calc') || '{}')); } catch { /* */ }
+    delete st.price; delete st.cn_ship; delete st.weight;
+    const val = (k) => esc(st[k] ?? '');
+    root.innerHTML = `<div class="calc">
+      <div class="seg wide" role="group" aria-label="Валюта закупки"><button type="button" data-cur="cny">¥ Юани</button><button type="button" data-cur="usd">$ Доллары</button></div>
+      <div class="grid2"><label class="fld"><span>Цена за 1 шт, <i data-cs></i></span><input data-k="price" inputmode="decimal" placeholder="0"></label>
+        <label class="fld"><span>Доставка по Китаю за 1 шт, <i data-cs></i></span><input data-k="cn_ship" inputmode="decimal" placeholder="0"></label></div>
+      <div class="grid2"><label class="fld" data-only="cny"><span>Курс юаня: сом за 1 ¥</span><input data-k="rate_cny" inputmode="decimal" value="${val('rate_cny')}"></label>
+        <label class="fld"><span>Курс доллара: сом за 1 $</span><input data-k="rate_usd" inputmode="decimal" value="${val('rate_usd')}"></label></div>
+      <div class="grid2"><label class="fld"><span>Вес 1 шт, кг</span><input data-k="weight" inputmode="decimal" placeholder="например, 0,4"></label>
+        <label class="fld"><span>Карго: $ за 1 кг</span><input data-k="cargo" inputmode="decimal" value="${val('cargo')}"></label></div>
+      <label class="fld"><span>Наценка, %</span><input data-k="markup" inputmode="decimal" value="${val('markup')}"></label>
+      <div class="calc-out"></div>
+      ${onApply ? '<button type="button" class="btn primary wide" data-s="apply" disabled>Вставить в товар</button>' : ''}</div>`;
+    const n = (k) => parseNum(st[k]) || 0;
+    let res = null;
+    const draw = () => {
+      $$('[data-cur]', root).forEach((b) => b.classList.toggle('on', b.dataset.cur === st.cur));
+      $$('[data-cs]', root).forEach((x) => { x.textContent = st.cur === 'usd' ? '$' : '¥'; });
+      $$('[data-only]', root).forEach((x) => { x.hidden = x.dataset.only !== st.cur; });
+      const rate = st.cur === 'usd' ? n('rate_usd') : n('rate_cny'), buy = (n('price') + n('cn_ship')) * rate, cargo = n('weight') * n('cargo') * n('rate_usd');
+      const cost = Math.round(buy + cargo), raw = cost * (1 + n('markup') / 100), price = raw >= 1000 ? Math.ceil(raw / 100) * 100 : Math.ceil(raw / 10) * 10;
+      const out = $('.calc-out', root);
+      if (!(rate > 0 && n('price') > 0)) { res = null; out.innerHTML = '<p class="muted">Впишите цену и курс — посчитаю себестоимость в сомах.</p>'; }
+      else {
+        res = { cost, price };
+        out.innerHTML = `<div class="sums">
+          <div><span>Закупка</span><b>${money(Math.round(buy))}</b></div>
+          ${n('weight') && n('cargo') ? `<div><span>Карго (${num(n('weight'))} кг × ${num(n('cargo'))} $)</span><b>${n('rate_usd') ? money(Math.round(cargo)) : '<span class="neg">нужен курс доллара</span>'}</b></div>` : ''}
+          <div class="big"><span>Себестоимость 1 шт</span><b>${money(cost)}</b></div>
+          <div><span>Цена продажи (наценка ${num(n('markup'))}%)</span><b>${money(price)}</b></div>
+          <div><span>Прибыль с 1 шт</span><b class="pos">${money(price - cost)}</b></div></div>`;
+      }
+      const ap = $('[data-s=apply]', root);
+      if (ap) ap.disabled = !res;
+      const keep = {};
+      for (const k of ['cur', 'rate_cny', 'rate_usd', 'cargo', 'markup']) keep[k] = st[k];
+      lsSet('sk_calc', JSON.stringify(keep));
+    };
+    root.oninput = (e) => { const k = e.target.dataset.k; if (k) { st[k] = e.target.value; draw(); } };
+    root.onclick = (e) => {
+      const b = e.target.closest('[data-cur]');
+      if (b) { st.cur = b.dataset.cur; draw(); return; }
+      if (e.target.closest('[data-s=apply]') && res) onApply(res);
+    };
+    draw();
+  }
+  function calcView(view) {
+    top('Калькулятор закупки');
+    view.innerHTML = `<p class="muted small">Для товаров из Китая: цена у поставщика, курс и карго за килограмм → себестоимость 1 штуки в сомах и цена продажи с вашей наценкой. Курсы и карго запоминаются.</p><section class="card"><div id="calc"></div></section>`;
+    calcBox($('#calc', view), null);
+  }
+
+  // ---------- цифра на значке приложения: заказы, которые ждут отправки ----------
+  const BADGE_OK = 'setAppBadge' in navigator;
+  let badgeT;
+  function scheduleBadge() { if (!BADGE_OK || !lsGet('sk_badge')) return; clearTimeout(badgeT); badgeT = setTimeout(updateBadge, 600); }
+  async function updateBadge() {
+    if (!BADGE_OK || !lsGet('sk_badge')) return;
+    try { const { fresh } = await api('badge'); if (fresh) await navigator.setAppBadge(fresh); else await navigator.clearAppBadge(); } catch { /* нет разрешения */ }
+  }
+  function badgeCard(box) {
+    const on = !!lsGet('sk_badge');
+    if (!BADGE_OK) {
+      box.innerHTML = `<p class="muted">${IOS && !STANDALONE ? 'Цифра на значке работает, когда Склад установлен на экран «Домой». Откройте его со значка и включите здесь.' : 'Этот телефон не умеет показывать цифру на значке приложения.'}</p>`;
+      return;
+    }
+    box.innerHTML = `<p class="muted">На значке Склада будет цифра — сколько заказов ждут отправки, как непрочитанные в WhatsApp.${IOS ? ' iPhone попросит разрешить уведомления — разрешите, иначе цифра не появится. Сообщений приложение присылать не будет.' : ''}</p>
+      <button class="btn ${on ? 'ghost' : 'primary'}" data-s="badge">${on ? 'Выключить цифру' : 'Включить цифру на значке'}</button>`;
+    box.onclick = async (e) => {
+      if (!e.target.closest('[data-s=badge]')) return;
+      if (on) { lsDel('sk_badge'); try { await navigator.clearAppBadge(); } catch { /* */ } toast('Цифра выключена'); badgeCard(box); return; }
+      if ('Notification' in window && Notification.permission !== 'granted') {
+        let p = 'denied';
+        try { p = await Notification.requestPermission(); } catch { /* */ }
+        if (p !== 'granted' && IOS) { toast('Без разрешения уведомлений iPhone не покажет цифру', true); return; }
+      }
+      lsSet('sk_badge', '1'); await updateBadge(); toast('Цифра на значке включена'); badgeCard(box);
+    };
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) updateBadge(); });
+
+  // ---------- достижения и салют ----------
+  const ACH = [
+    ['first', '🛍️', 'Первая продажа', (s) => [s.orders, 1]],
+    ['o10', '✨', '10 продаж', (s) => [s.orders, 10]],
+    ['o50', '🔥', '50 продаж', (s) => [s.orders, 50]],
+    ['o100', '💯', '100 продаж', (s) => [s.orders, 100]],
+    ['o500', '🚀', '500 продаж', (s) => [s.orders, 500]],
+    ['o1000', '👑', '1000 продаж', (s) => [s.orders, 1000]],
+    ['r100k', '💰', 'Выручка 100 000', (s) => [s.revenue, 1e5]],
+    ['r1m', '💎', 'Выручка 1 000 000', (s) => [s.revenue, 1e6]],
+    ['rep10', '💕', '10 постоянных клиентов', (s) => [s.repeat, 10]],
+    ['streak7', '📅', 'Продажи 7 дней подряд', (s) => [s.streak, 7]],
+    ['goal', '🎯', 'Цель месяца выполнена', (s) => [s.goals, 1]],
+    ['record', '🏆', 'Рекордный день', (s) => [s.records, 1]],
+  ];
+  const achTitle = (t) => (/^Выручка/.test(t) ? `${t} ${cur()}` : t);
+  const evGet = () => { try { return JSON.parse(lsGet('sk_ev') || '{}'); } catch { return {}; } };
+  function streakOf(days, t) {
+    const set = new Set(days.map((x) => x[0]));
+    let d = set.has(t) ? t : addDays(t, -1), n = 0;
+    while (set.has(d)) { n++; d = addDays(d, -1); }
+    return n;
+  }
+  const achStats = (st, ev) => ({ orders: st.orders, revenue: st.revenue, repeat: st.repeat, streak: streakOf(st.days, st.today), goals: (ev.goal || []).length, records: (ev.rec || []).length });
+  // при первом запуске уже заработанное отмечается молча — салют только за новое
+  async function achInit() {
+    if (lsGet('sk_ach')) return;
+    try {
+      const st = await api('stats'), s = achStats(st, evGet()), seen = {};
+      for (const [id, , , fn] of ACH) { const [v, n] = fn(s); if (v >= n && st.orders) seen[id] = Date.now(); }
+      lsSet('sk_ach', JSON.stringify(seen));
+    } catch { /* */ }
+  }
+  async function celebrate() {
+    let st;
+    try { st = await api('stats'); } catch { return; }
+    const ev = evGet(), t = st.today, m = t.slice(0, 7), msgs = [];
+    ev.goal ||= []; ev.rec ||= []; ev.mb ||= [];
+    const todayG = st.days.find((x) => x[0] === t)?.[1] || 0, prev = st.days.filter((x) => x[0] !== t);
+    const goal = +S.set.goal || 0, monthG = st.days.filter((x) => x[0].startsWith(m)).reduce((a, x) => a + x[1], 0);
+    if (goal && monthG >= goal && !ev.goal.includes(m)) { ev.goal.push(m); msgs.push(['🎯', `Цель на ${MONTHS[+m.slice(5) - 1].toLowerCase()} выполнена!`, `${money(monthG)} из ${money(goal)}`]); }
+    const best = Math.max(0, ...prev.map((x) => x[1])), mp = prev.filter((x) => x[0].startsWith(m)), mbest = Math.max(0, ...mp.map((x) => x[1]));
+    if (prev.length >= 7 && todayG > best && !ev.rec.includes(t)) { ev.rec.push(t); msgs.push(['🏆', 'Рекорд! Лучший день за всё время', `${money(todayG)} за сегодня`]); }
+    else if (mp.length >= 3 && todayG > mbest && !ev.mb.includes(t) && !ev.rec.includes(t)) { ev.mb.push(t); msgs.push(['⭐', 'Лучший день месяца!', `${money(todayG)} за сегодня`]); }
+    lsSet('sk_ev', JSON.stringify(ev));
+    const s = achStats(st, ev), seenRaw = lsGet('sk_ach');
+    let seen = {};
+    try { seen = JSON.parse(seenRaw || '{}'); } catch { /* */ }
+    for (const [id, icon, title, fn] of ACH) {
+      const [v, n] = fn(s);
+      // за цель и рекорд уже поздравили выше — второй раз то же самое не показываем
+      if (v >= n && !seen[id]) { seen[id] = Date.now(); if (!(id === 'goal' && msgs.some((x) => x[0] === '🎯')) && !(id === 'record' && msgs.some((x) => x[0] === '🏆'))) msgs.push([icon, 'Новое достижение!', achTitle(title)]); }
+    }
+    lsSet('sk_ach', JSON.stringify(seen));
+    if (!msgs.length) return;
+    confetti();
+    const el = sheet('Поздравляем!', `${msgs.map(([i, a, b]) => `<div class="win"><span class="win-i">${i}</span><b>${esc(a)}</b><small>${esc(b)}</small></div>`).join('')}
+      <div class="row-btns"><a class="btn ghost" href="#/ach">Все достижения</a><button class="btn primary" data-close>Ура! 🎉</button></div>`);
+    void el;
+  }
+  function confetti() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const c = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1), Wd = innerWidth, Hd = innerHeight;
+    c.className = 'confetti'; c.width = Wd * dpr; c.height = Hd * dpr; document.body.append(c);
+    const g = c.getContext('2d'); g.scale(dpr, dpr);
+    const C = ['#ec4f86', '#b9378f', '#6b3fd4', '#ffd84d', '#4fd1a5', '#5aa9ff'];
+    const P = Array.from({ length: 170 }, () => ({ x: Wd / 2 + (Math.random() - 0.5) * 90, y: Hd * 0.38, vx: (Math.random() - 0.5) * 15, vy: -Math.random() * 15 - 5, s: 6 + Math.random() * 6, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, c: C[Math.floor(Math.random() * C.length)] }));
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = (now - t0) / 1000;
+      g.clearRect(0, 0, Wd, Hd);
+      g.globalAlpha = Math.max(0, 1 - Math.max(0, k - 1.9) / 0.9);
+      for (const p of P) { p.vy += 0.36; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr; g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); g.restore(); }
+      if (k < 2.8) requestAnimationFrame(step); else c.remove();
+    };
+    requestAnimationFrame(step);
+  }
+  async function achView(view, _, alive) {
+    top('Достижения');
+    const st = await api('stats');
+    if (!alive()) return;
+    const ev = evGet(), s = achStats(st, ev);
+    let seen = {};
+    try { seen = JSON.parse(lsGet('sk_ach') || '{}'); } catch { /* */ }
+    const best = st.days.reduce((a, x) => (x[1] > a[1] ? x : a), ['', 0]);
+    view.innerHTML = `<div class="mini">
+        <div><span>Всего продаж</span><b>${num(s.orders)}</b></div><div><span>Выручка за всё время</span><b>${money(s.revenue)}</b></div>
+        <div><span>Лучший день</span><b>${best[0] ? money(best[1]) : '—'}</b>${best[0] ? `<small class="muted">${dayRu(best[0])}</small>` : ''}</div>
+        <div><span>Продажи подряд</span><b>${s.streak} ${plural(s.streak, 'день', 'дня', 'дней')}</b></div></div>
+      <div class="ach">${ACH.map(([id, icon, title, fn]) => {
+        const [v, n] = fn(s), done = v >= n;
+        return `<div class="ach-i${done ? ' on' : ''}"><span class="ach-e">${icon}</span><b>${esc(achTitle(title))}</b>
+          <small>${done ? (seen[id] ? 'получено ' + dayRu(isoDay(new Date(seen[id]))) : 'получено') : n === 1 ? 'ещё впереди' : `${num(Math.min(v, n))} из ${num(n)}`}</small>${done ? '' : `<i style="width:${Math.round(Math.min(1, v / n) * 100)}%"></i>`}</div>`;
+      }).join('')}</div>
+      <p class="muted small">За новые достижения, выполненную цель и рекордный день Склад устроит салют сразу после продажи.</p>`;
+  }
+
+  const VIEWS = { reach: reachView, calc: calcView, ach: achView, waits: waitsView, restock: restockView, '': homeView, products: productsView, p: productView, sell: sellView, orders: ordersView, o: orderView, clients: clientsView, c: clientView, report: reportView, expenses: expensesView, settings: settingsView, more: moreView };
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (pinData()) lock();
   render();
+  setTimeout(() => { achInit(); updateBadge(); }, 2000);
 })();
