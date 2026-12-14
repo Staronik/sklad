@@ -525,9 +525,9 @@ async function createOrder(env, b) {
   const goods = money(sub - discount - used), cost = money(ls.reduce((a, l) => a + l.qty * l.cost, 0));
   const add = cash ? Math.floor(goods * (+set.bonus_pct || 0) / 100) : 0;
   const now = Date.now(), day = okDay(b.day);
-  const r = await env.DB.prepare(`INSERT INTO orders (day, client_id, name, phone, insta, city, address, ship, ship_fee, track, pay, paid, discount, goods, cost, status, note, source, bonus_used, bonus_add, created, updated)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?)`)
-    .bind(day, c.id, c.name, c.phone, c.insta, c.city, c.address, str(b.ship, 60), shipFee, str(b.track, 80), str(b.pay, 60), b.paid ? 1 : 0, discount, goods, cost, str(b.note, 1000), str(b.source, 60), used, add, now, now).run();
+  const r = await env.DB.prepare(`INSERT INTO orders (day, client_id, name, phone, insta, city, address, ship, ship_fee, track, pay, paid, paid_day, discount, goods, cost, status, note, source, bonus_used, bonus_add, created, updated)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?)`)
+    .bind(day, c.id, c.name, c.phone, c.insta, c.city, c.address, str(b.ship, 60), shipFee, str(b.track, 80), str(b.pay, 60), b.paid ? 1 : 0, b.paid ? day : '', discount, goods, cost, str(b.note, 1000), str(b.source, 60), used, add, now, now).run();
   const oid = r.meta.last_row_id;
   const st = ls.map((l) => env.DB.prepare('INSERT INTO order_items (order_id, product_id, variant_id, name, size, color, qty, price, cost) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
     .bind(oid, l.v.product_id, l.v.id, l.v.name, l.v.size, l.v.color, l.qty, l.price, l.cost));
@@ -564,7 +564,10 @@ async function updateOrder(env, id, b) {
     }
     set.status = b.status;
   }
-  if (b.paid !== undefined) set.paid = b.paid ? 1 : 0;
+  if (b.paid !== undefined) {
+    set.paid = b.paid ? 1 : 0;
+    if (set.paid !== o.paid) set.paid_day = set.paid ? kgDay() : '';
+  }
   for (const [k, max] of [['pay', 60], ['ship', 60], ['source', 60], ['track', 80], ['note', 1000], ['name', 80], ['city', 60], ['address', 200]]) if (b[k] !== undefined) set[k] = str(b[k], max);
   if (b.phone !== undefined) set.phone = phoneNorm(b.phone);
   if (b.insta !== undefined) set.insta = instaNorm(b.insta);
@@ -629,6 +632,58 @@ async function home(env) {
     today: t, day: kpi(td, te), month: kpi(mo, me), series: ser.results, waits_ready: wr[0].n, bdays: bd, holds_due: hd.n, review_ask: ra.map((r) => r.id),
     unpaid: { n: un.results[0].n, sum: money(un.results[0].s) }, fresh: nw.results[0].n,
     stock: { units: sk.results[0].units, cost: money(sk.results[0].cost), price: money(sk.results[0].price) },
+  });
+}
+
+// ---------- касса дня и прогноз месяца ----------
+
+const sumS = (rs) => money(rs.reduce((a, r) => a + (+r.s || 0), 0));
+async function cashDay(env, url) {
+  const d = okDay(url.searchParams.get('day'));
+  const [got, back, sales, exp, list] = await env.DB.batch([
+    env.DB.prepare('SELECT pay, COUNT(*) AS n, SUM(goods + ship_fee) AS s FROM orders WHERE paid = 1 AND paid_day = ? GROUP BY pay ORDER BY s DESC').bind(d),
+    env.DB.prepare(`SELECT o.id, o.name, o.insta, o.pay, o.status, CASE WHEN o.status = 'cancel' THEN o.goods + o.ship_fee ELSE o.goods END AS s FROM orders o
+      WHERE o.paid = 1 AND o.status IN ('cancel', 'return') AND EXISTS (SELECT 1 FROM moves m WHERE m.order_id = o.id AND m.kind = o.status AND m.day = ?) ORDER BY o.id`).bind(d),
+    env.DB.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(goods + ship_fee), 0) AS s, COALESCE(SUM(goods - cost), 0) AS profit,
+      COALESCE(SUM(CASE WHEN paid = 0 THEN goods + ship_fee ELSE 0 END), 0) AS unpaid, COALESCE(SUM(CASE WHEN paid = 0 THEN 1 ELSE 0 END), 0) AS un FROM orders o WHERE ${LIVE} AND day = ?`).bind(d),
+    env.DB.prepare('SELECT category, COUNT(*) AS n, SUM(amount) AS s FROM expenses WHERE day = ? GROUP BY category ORDER BY s DESC').bind(d),
+    env.DB.prepare('SELECT id, day, name, insta, pay, status, goods + ship_fee AS s FROM orders WHERE paid = 1 AND paid_day = ? ORDER BY id DESC LIMIT 300').bind(d),
+  ]);
+  const g = sumS(got.results), bk = sumS(back.results), e = sumS(exp.results), sl = sales.results[0];
+  return json({
+    day: d, today: kgDay(), got: got.results.map((r) => ({ ...r, s: money(r.s) })), got_sum: g, back: back.results.map((r) => ({ ...r, s: money(r.s) })), back_sum: bk,
+    exp: exp.results.map((r) => ({ ...r, s: money(r.s) })), exp_sum: e, net: money(g - bk - e), orders: list.results.map((r) => ({ ...r, s: money(r.s) })),
+    sales: { n: sl.n, sum: money(sl.s), profit: money(sl.profit), unpaid: money(sl.unpaid), un: sl.un },
+  });
+}
+
+async function forecast(env) {
+  const t = kgDay(), m0 = t.slice(0, 8) + '01', dom = +t.slice(8), y = +t.slice(0, 4), m = +t.slice(5, 7);
+  const dim = new Date(Date.UTC(y, m, 0)).getUTCDate(), pdim = new Date(Date.UTC(y, m - 1, 0)).getUTCDate();
+  const pm = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 10), pd = (k) => pm.slice(0, 8) + String(k).padStart(2, '0');
+  const p0 = kgDay(-14), p1 = kgDay(-1), d30 = kgDay(-29), d60 = kgDay(-59);
+  const [mk, me, pk, pe, sk, se, ser, pace, first, c30, liq, stk, top] = await env.DB.batch([
+    kpiSql(env, m0, t), expSql(env, m0, t), kpiSql(env, pm, pd(pdim)), expSql(env, pm, pd(pdim)), kpiSql(env, pm, pd(Math.min(dom, pdim))), expSql(env, pm, pd(Math.min(dom, pdim))),
+    env.DB.prepare(`SELECT day, SUM(goods) AS goods, SUM(goods - cost) AS profit FROM orders o WHERE ${LIVE} AND day BETWEEN ? AND ? GROUP BY day ORDER BY day`).bind(pm, t),
+    env.DB.prepare(`SELECT COALESCE(SUM(goods), 0) AS goods, COALESCE(SUM(goods - cost), 0) AS profit FROM orders o WHERE ${LIVE} AND day BETWEEN ? AND ?`).bind(p0, p1),
+    env.DB.prepare('SELECT MIN(day) AS d FROM orders'),
+    env.DB.prepare(`SELECT COALESCE(SUM(cost), 0) AS s FROM orders o WHERE ${LIVE} AND day BETWEEN ? AND ?`).bind(d30, t),
+    env.DB.prepare(`SELECT COALESCE(SUM(v.qty * p.cost), 0) AS s FROM variants v JOIN products p ON p.id = v.product_id WHERE v.qty > 0 AND v.gone = 0 AND p.archived = 0
+      AND p.id IN (SELECT i.product_id FROM order_items i JOIN orders o ON o.id = i.order_id WHERE ${LIVE} AND o.day >= ?)`).bind(d60),
+    env.DB.prepare(STOCK_SQL),
+    env.DB.prepare(`SELECT i.product_id AS id, MAX(i.name) AS name, SUM(i.qty) AS sold FROM order_items i JOIN orders o ON o.id = i.order_id
+      WHERE ${LIVE} AND o.day BETWEEN ? AND ? GROUP BY i.product_id ORDER BY sold DESC LIMIT 8`).bind(d30, t),
+  ]);
+  // темп = средний день за последние 14 полных дней (или меньше, если магазин моложе)
+  const f = first.results[0]?.d, n = f && f <= p1 ? Math.min(14, Math.round((Date.parse(p1) - Date.parse(f)) / DAY) + 1) : 0;
+  const pg = n ? pace.results[0].goods / n : 0, pp = n ? pace.results[0].profit / n : 0, left = dim - dom;
+  const month = kpi(mk, me), prev = kpi(pk, pe), expEst = Math.max(month.exp, prev.exp);
+  const fg = Math.round(month.goods + pg * left), fp = Math.round(month.profit + pp * left);
+  return json({
+    today: t, dom, dim, left, month, prev, prev_same: kpi(sk, se), prev_from: pm, prev_to: pd(pdim), series: ser.results,
+    pace: { days: n, goods: Math.round(pg), profit: Math.round(pp) }, fc: { goods: fg, profit: fp, exp: money(expEst), net: Math.round(fp - expEst) },
+    cogs30: money(c30.results[0].s), liquid: money(liq.results[0].s), top: top.results,
+    stock: { units: stk.results[0].units, cost: money(stk.results[0].cost), price: money(stk.results[0].price) },
   });
 }
 
@@ -805,6 +860,8 @@ export async function api(req, env, path) {
     case 'GET reviews': return reviews(env);
     case 'POST reviews': return addReview(env, b);
     case 'DELETE reviews/:id': return deleteReview(env, id);
+    case 'GET cash': return cashDay(env, url);
+    case 'GET forecast': return forecast(env);
     case 'GET bonus/:id': return json({ bonus: await bonusOf(env, id) });
     case 'GET badge': return json({ fresh: (await env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE status = 'new'").first()).n });
     case 'GET expenses': return expenses(env, url);

@@ -85,6 +85,10 @@
     layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
     drop: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
     bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
+    tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+    cash: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+    trend: '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+    book: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
     coin: '<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5C14 8.6 13.1 8 12 8c-1.4 0-2.5.8-2.5 2s1.1 1.6 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1.1 0-2-.6-2.5-1.5M12 6.5V8M12 16v1.5"/>',
   };
   const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
@@ -239,7 +243,7 @@
   // ---------- оболочка и навигация ----------
   const NAV = [
     ['', 'home', 'Сводка', ''], ['products', 'box', 'Товары', ''], ['sell', 'plus', 'Продать', 'sell'], ['orders', 'bag', 'Заказы', ''],
-    ['clients', 'users', 'Клиенты', 'm-hide'], ['waits', 'clock', 'Ждут товар', 'm-hide'], ['restock', 'cart', 'Закупка', 'm-hide'], ['reach', 'heart', 'Вернуть клиентов', 'm-hide'], ['report', 'chart', 'Отчёты', 'm-hide'], ['expenses', 'wallet', 'Расходы', 'm-hide'], ['holds', 'bookmark', 'Брони', 'm-hide'], ['ship', 'truck', 'Курьеру', 'm-hide'], ['reviews', 'star', 'Отзывы', 'm-hide'], ['bonus', 'coin', 'Бонусы', 'm-hide'], ['carousel', 'layers', 'Карусель', 'm-hide'], ['draw', 'dice', 'Розыгрыш', 'm-hide'], ['mark', 'drop', 'Водяной знак', 'm-hide'], ['labels', 'qr', 'QR-бирки', 'm-hide'], ['calc', 'calc', 'Калькулятор', 'm-hide'], ['ach', 'trophy', 'Достижения', 'm-hide'], ['settings', 'gear', 'Настройки', 'm-hide'], ['more', 'more', 'Ещё', 'd-hide'],
+    ['clients', 'users', 'Клиенты', 'm-hide'], ['waits', 'clock', 'Ждут товар', 'm-hide'], ['restock', 'cart', 'Закупка', 'm-hide'], ['reach', 'heart', 'Вернуть клиентов', 'm-hide'], ['report', 'chart', 'Отчёты', 'm-hide'], ['cash', 'cash', 'Касса дня', 'm-hide'], ['forecast', 'trend', 'Прогноз', 'm-hide'], ['stale', 'tag', 'Залежавшийся', 'm-hide'], ['catalog', 'book', 'Каталог PDF', 'm-hide'], ['expenses', 'wallet', 'Расходы', 'm-hide'], ['holds', 'bookmark', 'Брони', 'm-hide'], ['ship', 'truck', 'Курьеру', 'm-hide'], ['reviews', 'star', 'Отзывы', 'm-hide'], ['bonus', 'coin', 'Бонусы', 'm-hide'], ['carousel', 'layers', 'Карусель', 'm-hide'], ['draw', 'dice', 'Розыгрыш', 'm-hide'], ['mark', 'drop', 'Водяной знак', 'm-hide'], ['labels', 'qr', 'QR-бирки', 'm-hide'], ['calc', 'calc', 'Калькулятор', 'm-hide'], ['ach', 'trophy', 'Достижения', 'm-hide'], ['settings', 'gear', 'Настройки', 'm-hide'], ['more', 'more', 'Ещё', 'd-hide'],
   ];
   const SECTION = { p: 'products', q: 'products', o: 'orders', c: 'clients' };
   function shell(name) {
@@ -252,7 +256,7 @@
     }
     $('.brand-name').textContent = S.set?.name || 'Склад';
     const sec = SECTION[name] || name;
-    const inMore = ['clients', 'waits', 'restock', 'reach', 'calc', 'ach', 'report', 'expenses', 'settings', 'holds', 'ship', 'reviews', 'bonus', 'carousel', 'draw', 'mark', 'labels'].includes(sec);
+    const inMore = ['clients', 'waits', 'restock', 'reach', 'calc', 'ach', 'report', 'expenses', 'settings', 'holds', 'ship', 'reviews', 'bonus', 'carousel', 'draw', 'mark', 'labels', 'stale', 'cash', 'forecast', 'catalog'].includes(sec);
     for (const a of $$('[data-nav]')) a.classList.toggle('on', a.dataset.nav === sec || (a.dataset.nav === 'more' && inMore));
   }
   function top(title, actions = '', back = '') {
@@ -435,6 +439,7 @@
     const hi = h < 5 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер';
     const low = lowItems(), outN = S.products.filter((p) => !p.archived && p.qty <= 0).length;
     const net = d.month.profit - d.month.exp;
+    const st60 = staleOf(60), st60s = st60.reduce((a, p) => a + p.qty * p.cost, 0);
     const mk = marksGet(), rvN = (d.review_ask || []).filter((x) => !mk['rv' + x]).length;
     const days14 = [];
     for (let i = 13; i >= 0; i--) days14.push(addDays(d.today, -i));
@@ -459,6 +464,7 @@
         <button class="q" data-act="exp"><span class="qi qi-4">${ic('wallet')}</span><span>Расход</span></button>
       </div>
       ${S.products.length ? goalCard(d) : ''}
+      ${S.products.length ? `<div class="duo"><a href="#/cash" class="duo-a">${ic('cash')}<span><b>Касса дня</b><small>сколько денег пришло</small></span></a><a href="#/forecast" class="duo-a">${ic('trend')}<span><b>Прогноз</b><small>что будет к концу месяца</small></span></a></div>` : ''}
       ${LOCAL && !STANDALONE && !lsGet('sk_noinst') ? `<div class="hint-card install">${ic('in')}<div><b>Установите Склад на телефон</b>${installSteps()}<button class="link" data-act="noinst">Понятно, скрыть</button></div></div>` : ''}
       ${LOCAL && S.products.length && backupDue() ? `<a class="alert warn" href="#/settings">${ic('download')}<span><b>Сохраните копию данных</b> — ${lastBackup() ? 'последняя была ' + dayRu(isoDay(new Date(lastBackup()))) : 'вы ещё ни разу не сохраняли'}. Всё хранится только в этом телефоне.</span>${ic('right')}</a>` : ''}
       ${!S.products.length ? `<div class="hint-card">${ic('box')}<div><b>Начните с товаров</b><p>Добавьте товар: фото, размеры, цвета, количество, себестоимость и цену продажи. Потом оформляйте продажи — остатки и прибыль посчитаются сами.</p><button class="btn primary" data-act="new">${ic('plus')} Добавить первый товар</button></div></div>` : ''}
@@ -467,6 +473,7 @@
       ${d.waits_ready ? `<a class="alert ok" href="#/waits">${ic('clock')}<span><b>${d.waits_ready} ${plural(d.waits_ready, 'клиент ждёт', 'клиента ждут', 'клиентов ждут')}</b> — товар уже есть, напишите им</span>${ic('right')}</a>` : ''}
       ${d.holds_due ? `<a class="alert warn" href="#/holds">${ic('bookmark')}<span><b>${d.holds_due} ${plural(d.holds_due, 'бронь', 'брони', 'броней')}: срок выходит</b> — напомните клиенту или снимите бронь</span>${ic('right')}</a>` : ''}
       ${rvN ? `<a class="alert ok" href="#/reviews">${ic('star')}<span><b>${rvN} ${plural(rvN, 'покупательница получила', 'покупательницы получили', 'покупательниц получили')} заказ</b> — попросите отзыв</span>${ic('right')}</a>` : ''}
+      ${st60.length && st60s > 0 ? `<a class="alert" href="#/stale" data-st60>${ic('tag')}<span><b>${st60.length} ${plural(st60.length, 'товар не продаётся', 'товара не продаются', 'товаров не продаются')} 2+ месяца</b> — в них ${money(st60s)}. Сделайте скидку</span>${ic('right')}</a>` : ''}
       ${d.unpaid.n ? `<a class="alert warn" href="#/orders" data-ost="unpaid">${ic('wallet')}<span><b>${d.unpaid.n} ${plural(d.unpaid.n, 'заказ', 'заказа', 'заказов')} не оплачено</b> на ${money(d.unpaid.sum)}</span>${ic('right')}</a>` : ''}
       <section class="card"><div class="card-h"><h3>Склад</h3><a href="#/products" class="link">Все товары ${ic('right')}</a></div>
         <div class="mini3"><div><b>${num(d.stock.units)}</b><small>штук</small></div><div><b>${num(d.stock.cost)}</b><small>${esc(cur())} · себестоимость</small></div><div><b>${num(d.stock.price)}</b><small>${esc(cur())} · по цене</small></div></div></section>
@@ -479,6 +486,7 @@
       const a = e.target.closest('[data-ost]');
       if (a) S.f.ost = a.dataset.ost;
       if (e.target.closest('[data-lowall]')) { S.f.pst = 'low'; S.f.pmode = 'cards'; }
+      if (e.target.closest('[data-st60]')) (S.f.stale || (S.f.stale = { d: 60, pct: 20, sel: new Set() })).d = 60;
     };
     S.acts.noinst = () => { lsSet('sk_noinst', '1'); render(); };
     S.acts.goal = () => goalForm();
@@ -1417,7 +1425,7 @@
         <div><span>Штук на складе</span><b>${num(d.stock.units)}</b></div><div><span>По себестоимости</span><b>${money(d.stock.cost)}</b></div>
         <div><span>По цене продажи</span><b>${money(d.stock.price)}</b></div><div><span>Будущая прибыль</span><b class="pos">${money(d.stock.price - d.stock.cost)}</b></div></div></section>
       <section class="card"><h3>Залежались — не продаются 30+ дней</h3>
-        ${stale.length ? `<p class="muted small">В них заморожено ${money(stale.reduce((a, p) => a + p.qty * p.cost, 0))}. Сделайте скидку, Reels или подборку в сторис.</p>${tbl(['Товар', 'Шт', `Заморожено, ${esc(cur())}`, 'Продажа'], stale.slice(0, 20).map((p) => [`<a href="#/p/${p.id}">${esc(p.name)}</a>`, p.qty, num(p.qty * p.cost), p.last_sale ? dayRu(p.last_sale) : 'не было']))}` : '<p class="muted">Таких товаров нет 👍</p>'}</section>
+        ${stale.length ? `<p class="muted small">В них заморожено ${money(stale.reduce((a, p) => a + p.qty * p.cost, 0))}. Сделайте скидку, Reels или подборку в сторис.</p>${tbl(['Товар', 'Шт', `Заморожено, ${esc(cur())}`, 'Продажа'], stale.slice(0, 20).map((p) => [`<a href="#/p/${p.id}">${esc(p.name)}</a>`, p.qty, num(p.qty * p.cost), p.last_sale ? dayRu(p.last_sale) : 'не было']))}<a class="btn sm ghost" href="#/stale">${ic('tag')} Сделать скидку</a>` : '<p class="muted">Таких товаров нет 👍</p>'}</section>
       <div class="acts"><button class="btn primary" data-act="sumimg">${ic('image')} Итоги картинкой</button><button class="btn ghost" data-act="ocsv">${ic('download')} Продажи за период в Excel</button></div>`;
     S.acts.sumimg = (b) => run(b, async () => offerImage(await summaryImage(d, from, to), 'Итоги картинкой', IMG_HINT));
     wireCharts(view);
@@ -1549,9 +1557,9 @@
     top('Ещё');
     const G = [
       ['Клиенты и заказы', [['clients', 'users', 'Клиенты', 'кто покупает и сколько'], ['holds', 'bookmark', 'Брони', 'что отложено и до какого числа'], ['ship', 'truck', 'Лист для курьера', 'адреса и деньги одним сообщением'], ['reviews', 'star', 'Отзывы', 'попросить, собрать, сторис из отзывов'], ['bonus', 'coin', 'Бонусы постоянным', 'каждая N-я покупка со скидкой или кешбэк'], ['waits', 'clock', 'Ждут товар', 'кто ждёт размер — напомнить после прихода'], ['reach', 'heart', 'Вернуть клиентов', 'давно не покупали, дни рождения']]],
-      ['Для Instagram', [['carousel', 'layers', 'Карусель для поста', 'товары в наличии — готовые картинки за минуту'], ['draw', 'dice', 'Розыгрыш', 'честный выбор победителя из комментариев'], ['mark', 'drop', 'Водяной знак', 'ваш @ник на фото — чтобы не воровали']]],
-      ['Склад', [['restock', 'cart', 'Закупка', 'что и сколько докупить'], ['labels', 'qr', 'QR-бирки и сканер', 'наклейки с ценой, товар по камере'], ['calc', 'calc', 'Калькулятор закупки', 'юани и карго → себестоимость и цена']]],
-      ['Итоги и настройки', [['report', 'chart', 'Отчёты', 'выручка, прибыль, итоги картинкой'], ['expenses', 'wallet', 'Расходы', 'реклама, аренда, упаковка'], ['ach', 'trophy', 'Достижения', 'рекорды, серии, салют за успехи'], ['settings', 'gear', 'Настройки', 'магазин, оплата, доставка, код']]],
+      ['Для Instagram', [['carousel', 'layers', 'Карусель для поста', 'товары в наличии — готовые картинки за минуту'], ['draw', 'dice', 'Розыгрыш', 'честный выбор победителя из комментариев'], ['catalog', 'book', 'Каталог PDF', 'все товары одним файлом — для WhatsApp и Telegram'], ['mark', 'drop', 'Водяной знак', 'ваш @ник на фото — чтобы не воровали']]],
+      ['Склад', [['restock', 'cart', 'Закупка', 'что и сколько докупить'], ['stale', 'tag', 'Залежавшийся товар', 'скидка в пару нажатий — освободить деньги'], ['labels', 'qr', 'QR-бирки и сканер', 'наклейки с ценой, товар по камере'], ['calc', 'calc', 'Калькулятор закупки', 'юани и карго → себестоимость и цена']]],
+      ['Итоги и настройки', [['cash', 'cash', 'Касса дня', 'сколько денег пришло, сверка с банком'], ['forecast', 'trend', 'Прогноз месяца', 'сколько будет к концу месяца, хватит ли товара'], ['report', 'chart', 'Отчёты', 'выручка, прибыль, итоги картинкой'], ['expenses', 'wallet', 'Расходы', 'реклама, аренда, упаковка'], ['ach', 'trophy', 'Достижения', 'рекорды, серии, салют за успехи'], ['settings', 'gear', 'Настройки', 'магазин, оплата, доставка, код']]],
     ];
     view.innerHTML = G.map(([h, L]) => `<h4 class="more-h">${h}</h4><div class="more">${L.map(([k, i, t, sub]) => `<a href="#/${k}" class="more-a">${ic(i)}<span><b>${t}</b><small>${sub}</small></span>${ic('right')}</a>`).join('')}</div>`).join('');
   }
@@ -3421,7 +3429,441 @@
     };
   }
 
-  const VIEWS = { holds: holdsView, ship: shipView, reviews: reviewsView, bonus: bonusView, carousel: carouselView, draw: drawView, mark: markView, labels: labelsView, q: qView, reach: reachView, calc: calcView, ach: achView, waits: waitsView, restock: restockView, '': homeView, products: productsView, p: productView, sell: sellView, orders: ordersView, o: orderView, clients: clientsView, c: clientView, report: reportView, expenses: expensesView, settings: settingsView, more: moreView };
+  // ---------- раунд 4: распродажа залежавшегося, касса дня, прогноз месяца, каталог PDF ----------
+  const daysSince = (day) => Math.max(0, Math.round((new Date(today() + 'T12:00:00') - new Date(day + 'T12:00:00')) / 864e5));
+  const idleOf = (p) => daysSince(p.last_sale || isoDay(new Date(p.created)));
+  const basePrice = (p) => (p.old_price > p.price ? p.old_price : p.price);
+  const roundPrice = (x) => (x >= 200 ? Math.round(x / 10) * 10 : Math.max(1, Math.round(x)));
+  const dDays = (n) => `${n} ${plural(n, 'день', 'дня', 'дней')}`;
+  const staleOf = (min) => S.products.filter((p) => !p.archived && p.qty > 0 && idleOf(p) >= min);
+  const carSale = () => { const C = S.f.car || (S.f.car = { f: 'all', per: 4, cover: true, end: true }); C.f = 'sale'; C.title = ''; location.hash = '#/carousel'; };
+
+  // ---------- 3. распродажа залежавшегося ----------
+  function staleView(view) {
+    top('Залежавшийся товар');
+    const F = S.f.stale || (S.f.stale = { d: 30, pct: 20, sel: new Set() });
+    const list = staleOf(F.d).map((p) => ({ p, idle: idleOf(p) })).sort((a, b) => b.p.qty * b.p.cost - a.p.qty * a.p.cost || b.idle - a.idle);
+    for (const id of [...F.sel]) if (!list.some((x) => x.p.id === id)) F.sel.delete(id);
+    const onSale = S.products.filter((p) => !p.archived && disc(p)).sort((a, b) => disc(b) - disc(a));
+    const frozen = list.reduce((a, x) => a + x.p.qty * x.p.cost, 0), units = list.reduce((a, x) => a + x.p.qty, 0);
+    const newP = (p) => roundPrice(basePrice(p) * (1 - F.pct / 100));
+    const allTxt = () => (F.sel.size === list.length ? 'Снять все' : 'Выбрать все');
+    view.innerHTML = `
+      <p class="muted small">Товар, который долго не продаётся, — это замороженные деньги. Отметьте товары и выберите скидку: Склад пересчитает цены, старая цена будет зачёркнута в карточках, сторис и карусели.</p>
+      <div class="chips st-days"><span class="muted small">Не продаются:</span>${[30, 60, 90].map((k) => `<button class="chip${F.d === k ? ' on' : ''}" data-sd="${k}">${k}+ дней</button>`).join('')}</div>
+      ${list.length ? `
+      <section class="stale-sum"><div><small>Заморожено денег</small><b>${money(frozen)}</b></div><div><small>Товаров</small><b>${list.length}</b></div><div><small>Штук</small><b>${num(units)}</b></div></section>
+      <section class="card"><div class="card-h"><h3>Отметьте товары</h3><button class="link" data-sall>${allTxt()}</button></div>
+        <div class="st-list">${list.map(({ p, idle }) => `<label class="st-row"><input type="checkbox" data-sp="${p.id}" ${F.sel.has(p.id) ? 'checked' : ''}>${thumb(p)}
+          <span class="st-n"><b>${esc(p.name)}</b><small>${p.last_sale ? `не продаётся ${dDays(idle)}` : `не было продаж · на складе ${dDays(idle)}`} · ${p.qty} шт</small></span>
+          <span class="st-p"><b>${money(p.price)}</b><small>${disc(p) ? `уже −${disc(p)}%` : `заморожено ${num(p.qty * p.cost)}`}</small></span></label>`).join('')}</div></section>
+      <section class="card st-disc"><h3>Скидка на отмеченные</h3>
+        <div class="chips">${[10, 15, 20, 30, 40, 50].map((k) => `<button class="chip${F.pct === k ? ' on' : ''}" data-spct="${k}">−${k}%</button>`).join('')}</div>
+        <div class="st-prev"></div>
+        <button class="btn primary wide" data-act="sapply"></button></section>` : `<div class="empty">${ic('tag')}<p>Нет товаров, которые не продаются ${F.d}+ дней. Всё продаётся 👍</p></div>`}
+      ${onSale.length ? `<section class="card"><div class="card-h"><h3>Сейчас со скидкой · ${onSale.length}</h3><button class="link" data-act="soffall">Убрать все</button></div>
+        <div class="st-list">${onSale.map((p) => `<div class="st-row">${thumb(p)}<span class="st-n"><b>${esc(p.name)}</b><small>${esc(priceTxt(p))} · −${disc(p)}%</small></span><button class="btn sm ghost" data-soff="${p.id}">Убрать</button></div>`).join('')}</div>
+        <button class="btn wide" data-act="scar">${ic('layers')} Карусель «Скидки» для поста</button></section>` : ''}`;
+    const prev = () => {
+      const box = $('.st-prev', view), btn = $('[data-act=sapply]', view);
+      if (!box) return;
+      const L = list.filter((x) => F.sel.has(x.p.id)).map((x) => x.p);
+      btn.disabled = !L.length;
+      btn.innerHTML = `${ic('tag')} ${L.length ? `Поставить −${F.pct}% на ${L.length} ${plural(L.length, 'товар', 'товара', 'товаров')}` : 'Отметьте товары выше'}`;
+      if (!L.length) { box.innerHTML = ''; return; }
+      const minus = L.filter((p) => newP(p) < p.cost);
+      const back = L.reduce((a, p) => a + p.qty * newP(p), 0), prof = L.reduce((a, p) => a + p.qty * (newP(p) - p.cost), 0);
+      box.innerHTML = `<div class="st-pl">${L.slice(0, 40).map((p) => `<div><span>${esc(p.name)}</span><s>${num(basePrice(p))}</s><b class="${newP(p) < p.cost ? 'neg' : ''}">${money(newP(p))}</b></div>`).join('')}</div>
+        <p class="muted small">Продав всё это со скидкой, вернёте ${money(back)} — прибыль ${money(prof)}.</p>
+        ${minus.length ? `<p class="bad-note">${ic('alert')} ${minus.length} ${plural(minus.length, 'товар уйдёт', 'товара уйдут', 'товаров уйдут')} ниже себестоимости — в минус. Так можно, если важнее освободить деньги.</p>` : ''}`;
+    };
+    prev();
+    const off = (p) => api('products/' + p.id, { price: p.old_price, old_price: 0 });
+    view.onclick = (e) => {
+      const sd = e.target.closest('[data-sd]'), sp = e.target.closest('[data-spct]'), so = e.target.closest('[data-soff]');
+      if (sd) { F.d = +sd.dataset.sd; render(); return; }
+      if (sp) { F.pct = +sp.dataset.spct; $$('[data-spct]', view).forEach((x) => x.classList.toggle('on', x === sp)); prev(); return; }
+      if (e.target.closest('[data-sall]')) {
+        const all = F.sel.size !== list.length;
+        F.sel.clear(); if (all) list.forEach((x) => F.sel.add(x.p.id));
+        $$('[data-sp]', view).forEach((x) => { x.checked = all; });
+        e.target.closest('[data-sall]').textContent = allTxt(); prev(); return;
+      }
+      if (so) run(so, async () => { await off(S.pmap.get(+so.dataset.soff)); await loadProducts(); toast('Скидка убрана'); render(); });
+    };
+    view.onchange = (e) => {
+      const id = +e.target.dataset.sp;
+      if (!id) return;
+      if (e.target.checked) F.sel.add(id); else F.sel.delete(id);
+      const a = $('[data-sall]', view); if (a) a.textContent = allTxt();
+      prev();
+    };
+    S.acts.sapply = (b) => run(b, async () => {
+      const L = list.filter((x) => F.sel.has(x.p.id)).map((x) => x.p);
+      if (!L.length) return;
+      for (const p of L) await api('products/' + p.id, { old_price: basePrice(p), price: newP(p) });
+      F.sel.clear();
+      await loadProducts();
+      render();
+      const el = sheet('Скидка поставлена', `<div class="done-big">${ic('check')}</div><p class="center"><b>−${F.pct}% на ${L.length} ${plural(L.length, 'товар', 'товара', 'товаров')}</b></p>
+        <p class="muted small center">Старая цена теперь зачёркнута. Расскажите о скидках подписчицам — соберите пост-карусель из товаров со скидкой.</p>
+        <button class="btn primary wide" data-s="car">${ic('layers')} Карусель «Скидки»</button>`);
+      $('[data-s=car]', el).onclick = () => { el.close(); carSale(); };
+    });
+    S.acts.soffall = (b) => run(b, async () => {
+      if (!(await ask(`Вернуть обычные цены у ${onSale.length} ${plural(onSale.length, 'товара', 'товаров', 'товаров')}?`, 'Убрать скидки'))) return;
+      for (const p of onSale) await off(p);
+      await loadProducts(); toast('Скидки убраны'); render();
+    });
+    S.acts.scar = () => carSale();
+  }
+
+  // ---------- 4. касса дня ----------
+  const num2 = (v) => { const x = parseFloat(String(v ?? '').replace(/\s/g, '').replace(',', '.')); return Number.isFinite(x) ? x : null; };
+  async function cashView(view, _, alive) {
+    top('Касса дня');
+    const d = await api('cash' + (S.f.cday ? '?day=' + S.f.cday : ''));
+    if (!alive()) return;
+    const day = d.day, isToday = day === d.today, key = 'sk_cash_' + day, fact = lsJson(key, {});
+    const M = new Map();
+    for (const r of d.got) M.set(r.pay || 'Не указано', { got: r.s, n: r.n, back: 0 });
+    for (const r of d.back) { const k = r.pay || 'Не указано', x = M.get(k) || { got: 0, n: 0, back: 0 }; x.back += r.s; M.set(k, x); }
+    const who = (o) => esc(o.name || (o.insta ? '@' + o.insta : 'Без имени'));
+    const wd = new Date(day + 'T12:00:00').toLocaleDateString('ru-RU', { weekday: 'long' });
+    view.innerHTML = `
+      <div class="day-nav"><button class="icon-btn" data-cd="-1" aria-label="Предыдущий день">${ic('left')}</button>
+        <label class="day-pick"><b>${isToday ? 'Сегодня' : esc(dayRu(day))}</b><small>${esc(isToday ? dayRu(day) + ', ' + wd : wd)}</small><input type="date" data-cdate value="${day}" max="${d.today}" aria-label="Выбрать день"></label>
+        <button class="icon-btn" data-cd="1" ${isToday ? 'disabled' : ''} aria-label="Следующий день">${ic('right')}</button></div>
+      <section class="cash-hero"><small>Осталось денег за день</small><b>${money(d.net)}</b>
+        <span>пришло ${money(d.got_sum)}${d.back_sum ? ` − вернули ${money(d.back_sum)}` : ''}${d.exp_sum ? ` − расходы ${money(d.exp_sum)}` : ''}</span></section>
+      <section class="card"><h3>Пришло денег · ${money(d.got_sum)}</h3>
+        ${M.size ? `<div class="cash-m">${[...M].map(([k, x]) => `<div class="cm-row"><div class="cm-h"><b>${esc(k)}</b><span>${money(x.got - x.back)}</span></div>
+          <small class="muted">${x.n} ${plural(x.n, 'оплата', 'оплаты', 'оплат')}${x.back ? ` · вернули ${money(x.back)}` : ''}</small>
+          <div class="cm-f"><label><span>По факту</span><input inputmode="decimal" data-cfact="${esc(k)}" value="${esc(fact[k] ?? '')}" placeholder="${esc(num(x.got - x.back))}"></label><small class="cm-d" data-cdif="${esc(k)}"></small></div></div>`).join('')}</div>
+          <p class="muted small">Сверка: посмотрите в банковском приложении и в кошельке, сколько пришло на самом деле, и впишите — Склад покажет, сходится ли.</p>` : '<p class="muted">В этот день оплат не было.</p>'}</section>
+      ${d.back.length ? `<section class="card"><h3>Вернули деньги · ${money(d.back_sum)}</h3><div class="cash-o">${d.back.map((o) => `<a href="#/o/${o.id}" class="co-row"><span><b>№${o.id} ${who(o)}</b><small>${o.status === 'return' ? 'Возврат' : 'Отмена'} · ${esc(o.pay || 'Не указано')}</small></span><b class="neg">−${money(o.s)}</b></a>`).join('')}</div></section>` : ''}
+      <section class="card"><div class="card-h"><h3>Расходы · ${money(d.exp_sum)}</h3><button class="link" data-act="cexp">${ic('plus')} Расход</button></div>
+        ${d.exp.length ? `<div class="cash-o">${d.exp.map((r) => `<div class="co-row"><span><b>${esc(r.category)}</b>${r.n > 1 ? `<small>${r.n} ${plural(r.n, 'запись', 'записи', 'записей')}</small>` : ''}</span><b>${money(r.s)}</b></div>`).join('')}</div>` : '<p class="muted">Расходов не было.</p>'}</section>
+      <section class="card"><h3>Продажи дня</h3><div class="mini">
+        <div><span>Заказов</span><b>${d.sales.n}</b></div><div><span>На сумму</span><b>${money(d.sales.sum)}</b></div>
+        <div><span>Прибыль</span><b class="pos">${money(d.sales.profit)}</b></div><div><span>Ещё не оплатили</span><b class="${d.sales.unpaid ? 'neg' : ''}">${money(d.sales.unpaid)}</b></div></div>
+        ${d.sales.un ? `<a class="link more-low" href="#/orders" data-ost="unpaid">Кто не оплатил ${ic('right')}</a>` : ''}</section>
+      ${d.orders.length ? `<section class="card"><h3>Оплаты · ${d.orders.length}</h3><div class="cash-o">${d.orders.map((o) => `<a href="#/o/${o.id}" class="co-row"><span><b>№${o.id} ${who(o)}</b><small>${esc(o.pay || 'Не указано')}${o.day !== day ? ` · заказ от ${esc(dayRu(o.day))}` : ''}${DEAD.includes(o.status) ? ` · ${STATUS[o.status].toLowerCase()}` : ''}</small></span><b>${money(o.s)}</b></a>`).join('')}</div></section>` : ''}
+      <button class="btn primary wide" data-act="ctxt">${ic('chat')} Итоги дня сообщением</button>`;
+    const dif = (k) => {
+      const el = $(`[data-cdif="${CSS.escape(k)}"]`, view), x = M.get(k), f = num2(fact[k]);
+      if (!el || !x) return;
+      if (f === null) { el.textContent = ''; el.className = 'cm-d'; return; }
+      const diff = Math.round((f - (x.got - x.back)) * 100) / 100;
+      el.textContent = Math.abs(diff) < 0.5 ? '✓ Сходится' : diff < 0 ? `Не хватает ${money(-diff)}` : `Лишние ${money(diff)}`;
+      el.className = 'cm-d ' + (Math.abs(diff) < 0.5 ? 'ok' : diff < 0 ? 'bad' : 'warn');
+    };
+    for (const k of M.keys()) dif(k);
+    view.onclick = (e) => {
+      const b = e.target.closest('[data-cd]');
+      if (b && !b.disabled) { const nd = addDays(day, +b.dataset.cd); S.f.cday = nd > d.today ? d.today : nd; render(); return; }
+      const a = e.target.closest('[data-ost]');
+      if (a) S.f.ost = a.dataset.ost;
+    };
+    view.onchange = (e) => { if (e.target.dataset.cdate !== undefined && e.target.value) { S.f.cday = e.target.value > d.today ? d.today : e.target.value; render(); } };
+    view.oninput = (e) => {
+      const k = e.target.dataset.cfact;
+      if (k === undefined) return;
+      if (e.target.value.trim()) fact[k] = e.target.value; else delete fact[k];
+      lsSet(key, JSON.stringify(fact)); dif(k);
+    };
+    S.acts.cexp = () => expenseForm(() => render());
+    S.acts.ctxt = () => {
+      const L = [`💰 Касса за ${dayRu(day)}`, '', `Пришло: ${money(d.got_sum)}`, ...[...M].map(([k, x]) => `• ${k}: ${money(x.got - x.back)}${num2(fact[k]) !== null ? ` (по факту ${money(num2(fact[k]))})` : ''}`)];
+      if (d.back_sum) L.push(`Вернули: ${money(d.back_sum)}`);
+      if (d.exp_sum) L.push(`Расходы: ${money(d.exp_sum)} (${d.exp.map((r) => `${r.category} ${num(r.s)}`).join(', ')})`);
+      L.push(`Осталось: ${money(d.net)}`, '', `Продажи: ${d.sales.n} ${plural(d.sales.n, 'заказ', 'заказа', 'заказов')} на ${money(d.sales.sum)}, прибыль ${money(d.sales.profit)}`);
+      if (d.sales.unpaid) L.push(`Ещё не оплатили: ${money(d.sales.unpaid)}`);
+      const el = sheet('Итоги дня', `<label class="fld sel-txt"><span>Текст сообщения</span><textarea class="ig-text" rows="11">${esc(L.join('\n'))}</textarea></label>
+        <div class="row-btns"><button class="btn" data-s="copy">${ic('copy')} Скопировать</button><a class="btn" data-s="wa" href="https://wa.me/" target="_blank" rel="noopener">${ic('chat')} В WhatsApp</a></div>`);
+      $('[data-s=copy]', el).onclick = () => copy($('textarea', el).value);
+      $('[data-s=wa]', el).onclick = (e) => { e.currentTarget.href = 'https://wa.me/?text=' + encodeURIComponent($('textarea', el).value); };
+    };
+  }
+
+  // ---------- 5. прогноз месяца ----------
+  const kNum = (v) => (v >= 1e6 ? (Math.round(v / 1e5) / 10).toString().replace('.', ',') + ' млн' : v >= 1e4 ? Math.round(v / 1e3) + ' тыс' : num(Math.round(v)));
+  function fcChart(d, goal) {
+    const W = 340, H = 196, L = 4, R = 92, T = 14, B = 22, pw = W - L - R, ph = H - T - B;
+    const pdim = +d.prev_to.slice(8), dim = d.dim, X = Math.max(dim, pdim);
+    const cum = (from, n) => { const m = new Map(d.series.filter((r) => r.day.startsWith(from)).map((r) => [+r.day.slice(8), r.goods])); const out = []; let s = 0; for (let i = 1; i <= n; i++) { s += m.get(i) || 0; out.push(s); } return out; };
+    const cur = cum(d.today.slice(0, 8), d.dom), prv = cum(d.prev_from.slice(0, 8), pdim);
+    const ymax = Math.max(1, d.fc.goods, prv[pdim - 1] || 0, goal) * 1.08;
+    const x = (i) => L + ((i - 1) / Math.max(1, X - 1)) * pw, y = (v) => T + ph - (v / ymax) * ph;
+    const path = (a, from = 1) => a.map((v, i) => `${i ? 'L' : 'M'}${x(i + from).toFixed(1)},${y(v).toFixed(1)}`).join('');
+    const grid = [0.25, 0.5, 0.75, 1].map((k) => ymax * k / 1.08).filter((v) => v < ymax);
+    const ends = [
+      { v: d.fc.goods, t: 'прогноз ' + kNum(d.fc.goods), c: 'fc-l1' },
+      { v: prv[pdim - 1] || 0, t: 'прошлый ' + kNum(prv[pdim - 1] || 0), c: 'fc-l2' },
+    ];
+    if (goal) ends.push({ v: goal, t: 'цель ' + kNum(goal), c: 'fc-l3' });
+    ends.sort((a, b) => b.v - a.v);
+    let last = -1e9;
+    for (const e of ends) { e.y = Math.max(y(e.v) + 4, last + 13); last = e.y; }
+    const over = Math.max(0, last - (T + ph + 4));
+    if (over) ends.forEach((e) => { e.y -= over; });
+    const tips = [];
+    for (let i = 1; i <= X; i++) {
+      const parts = [`${i}-е число`];
+      if (i <= d.dom) parts.push(`продано ${money(cur[i - 1])}`);
+      else if (i <= dim) parts.push(`прогноз ≈ ${money(cur[d.dom - 1] + d.pace.goods * (i - d.dom))}`);
+      if (i <= pdim) parts.push(`прошлый месяц ${money(prv[i - 1])}`);
+      tips.push(`<g data-tip="${esc(parts.join(' · '))}"><rect x="${(x(i) - pw / X / 2).toFixed(1)}" y="${T}" width="${(pw / X).toFixed(1)}" height="${ph}" fill="transparent"/></g>`);
+    }
+    return `<div class="chart fc-chart" role="img" aria-label="Выручка с начала месяца: сейчас ${esc(money(cur[d.dom - 1] || 0))}, прогноз ${esc(money(d.fc.goods))}">
+      <svg viewBox="0 0 ${W} ${H}">
+        ${grid.map((v) => `<line x1="${L}" x2="${L + pw}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="grid"/><text x="${L + 2}" y="${(y(v) - 4).toFixed(1)}" class="fc-ax">${kNum(v)}</text>`).join('')}
+        <line x1="${L}" x2="${L + pw}" y1="${T + ph}" y2="${T + ph}" class="base"/>
+        ${goal ? `<line x1="${L}" x2="${L + pw}" y1="${y(goal).toFixed(1)}" y2="${y(goal).toFixed(1)}" class="fc-goal"/>` : ''}
+        <path d="${path(prv)}" class="fc-prev"/>
+        <path d="M${x(d.dom).toFixed(1)},${y(cur[d.dom - 1] || 0).toFixed(1)}L${x(dim).toFixed(1)},${y(d.fc.goods).toFixed(1)}" class="fc-fore"/>
+        <path d="${path(cur)}" class="fc-cur"/>
+        <circle cx="${x(d.dom).toFixed(1)}" cy="${y(cur[d.dom - 1] || 0).toFixed(1)}" r="4.5" class="fc-dot"/>
+        ${ends.map((e) => `<text x="${L + pw + 6}" y="${e.y.toFixed(1)}" class="fc-end ${e.c}">${esc(e.t)}</text>`).join('')}
+        ${[1, 10, 20, X].filter((v, i, a) => a.indexOf(v) === i && v <= X).map((i) => `<text x="${x(i).toFixed(1)}" y="${H - 6}" class="fc-ax" text-anchor="${i === 1 ? 'start' : i === X ? 'end' : 'middle'}">${i}</text>`).join('')}
+        ${tips.join('')}
+      </svg>
+      <div class="fc-leg"><span><i class="lg-cur"></i>этот месяц</span><span><i class="lg-fore"></i>прогноз</span><span><i class="lg-prev"></i>прошлый месяц</span>${goal ? '<span><i class="lg-goal"></i>цель</span>' : ''}</div>
+      <div class="chart-tip" hidden></div></div>`;
+  }
+  async function forecastView(view, _, alive) {
+    top('Прогноз месяца');
+    const d = await api('forecast');
+    if (!alive()) return;
+    const goal = +S.set.goal || 0, mon = MONTHS[+d.today.slice(5, 7) - 1].toLowerCase(), pdim = +d.prev_to.slice(8), same = Math.min(d.dom, pdim);
+    const vs = d.prev_same.goods ? Math.round((d.month.goods / d.prev_same.goods - 1) * 100) : null;
+    const dl = d.left + 1, need = Math.max(0, goal - d.month.goods);
+    const perDay = d.cogs30 / 30, cover = perDay ? Math.round(d.liquid / perDay) : null, buy = Math.max(0, d.cogs30 - d.liquid), dead = staleOf(60).reduce((a, p) => a + p.qty * p.cost, 0);
+    const fcDiff = d.prev.goods ? Math.round((d.fc.goods / d.prev.goods - 1) * 100) : null;
+    const tops = d.top.map((r) => { const p = S.pmap.get(r.id), q = p ? p.qty : 0, k = r.sold ? Math.round(q / (r.sold / 30)) : null; return { ...r, p, q, k }; });
+    view.innerHTML = `
+      <section class="fc-hero"><small>Прогноз выручки на ${mon}</small><b>≈ ${money(d.fc.goods)}</b>
+        <span>прибыль с товара ≈ ${money(d.fc.profit)} · чистыми ≈ ${money(d.fc.net)}</span></section>
+      <p class="muted small">Уже продано ${money(d.month.goods)} за ${dDays(d.dom)}.${d.pace.days ? ` Последние ${dDays(d.pace.days)} продаёте в среднем по ${money(d.pace.goods)} в день — если так и пойдёт, до конца месяца (${dDays(d.left)}) будет ещё ≈ ${money(d.pace.goods * d.left)}.` : ''} «Чистыми» — после расходов: берём ${d.fc.exp > d.month.exp ? 'расходы как в прошлом месяце' : 'расходы этого месяца'} (${money(d.fc.exp)}).</p>
+      ${d.pace.days < 7 ? `<p class="hint-line">${ic('alert')} Продаж пока мало — прогноз приблизительный. Через пару недель он станет точнее.</p>` : ''}
+      <section class="card"><h3>Выручка с начала месяца</h3>${fcChart(d, goal)}</section>
+      <section class="card"><h3>${goal ? 'Цель на ' + mon : 'Цель на месяц'}</h3>
+        ${goal ? (d.fc.goods >= goal ? `<p class="fc-ok">${ic('check')} <span>При таком темпе цель <b>${money(goal)}</b> будет выполнена — к концу месяца ≈ ${money(d.fc.goods)}.</span></p>`
+          : `<p class="fc-bad">${ic('target')} <span>Цель <b>${money(goal)}</b>: при таком темпе не хватит ≈ ${money(goal - d.fc.goods)}. Чтобы успеть, продавайте по <b>${money(Math.ceil(need / dl))}</b> в день${d.pace.goods ? ` вместо ${money(d.pace.goods)}` : ''}.</span></p>`)
+          : `<p class="muted">Поставьте цель — Склад скажет, успеваете ли вы и сколько продавать в день.</p>`}
+        <button class="btn sm ghost" data-act="goal">${ic('target')} ${goal ? 'Изменить цель' : 'Поставить цель'}</button></section>
+      <section class="card"><h3>Сравнение с прошлым месяцем</h3><div class="mini">
+        <div><span>Сейчас, ${dDays(d.dom)}</span><b>${money(d.month.goods)}</b></div>
+        <div><span>Прошлый месяц, первые ${dDays(same)}</span><b>${money(d.prev_same.goods)}</b></div>
+        <div><span>Разница</span><b class="${vs === null ? '' : vs >= 0 ? 'pos' : 'neg'}">${vs === null ? '—' : (vs > 0 ? '+' : '') + vs + '%'}</b></div>
+        <div><span>Прошлый месяц целиком</span><b>${money(d.prev.goods)}</b></div></div>
+        ${fcDiff !== null ? `<p class="muted small">${fcDiff >= 0 ? `Если темп сохранится, этот месяц будет лучше прошлого на ${fcDiff}% 🎉` : `Если темп сохранится, этот месяц будет слабее прошлого на ${-fcDiff}%. Помогут скидки на залежавшееся, сторис и розыгрыш.`}</p>` : ''}</section>
+      <section class="card"><h3>Хватит ли товара</h3><div class="mini">
+        <div><span>Продали за 30 дней (по себестоимости)</span><b>${money(d.cogs30)}</b></div>
+        <div><span>Ходовой товар на складе</span><b>${money(d.liquid)}</b></div></div>
+        ${cover === null ? '<p class="muted">За последние 30 дней продаж не было — посчитаем после продаж.</p>'
+          : `<p class="${cover < 14 ? 'fc-bad' : 'fc-ok'}">${ic(cover < 14 ? 'alert' : 'check')} <span>Ходового товара хватит примерно на <b>${dDays(cover)}</b>.${buy ? ` Чтобы хватило на месяц вперёд, докупите примерно на <b>${money(buy)}</b> по себестоимости.` : ' Закупаться пока не обязательно.'}</span></p>`}
+        ${dead >= 1 ? `<p class="muted small">Ещё ${money(dead)} лежит в товаре, который не продавался 2 месяца.</p><a class="btn sm ghost" href="#/stale" data-st60>${ic('tag')} Сделать скидку на залежавшееся</a>` : ''}
+        ${buy ? ` <a class="btn sm ghost" href="#/restock">${ic('cart')} Что именно закупить</a>` : ''}</section>
+      ${tops.length ? `<section class="card"><h3>Хиты за 30 дней</h3><div class="cash-o">${tops.map((r) => `<a class="co-row" href="#/p/${r.id}"><span><b>${esc(r.p?.name || r.name)}</b><small>продано ${r.sold} шт · осталось ${r.q} шт</small></span><b class="${!r.q || (r.k !== null && r.k < 7) ? 'neg' : ''}">${!r.q ? 'закончился' : r.k === null ? '' : 'на ' + dDays(r.k)}</b></a>`).join('')}</div></section>` : ''}`;
+    wireCharts(view);
+    view.onclick = (e) => { if (e.target.closest('[data-st60]')) (S.f.stale || (S.f.stale = { d: 60, pct: 20, sel: new Set() })).d = 60; };
+    S.acts.goal = () => goalForm();
+  }
+
+  // ---------- 6. каталог PDF ----------
+  const CW = 1240, CH = 1754, CAT_MAX = 120;
+  const pdfEsc = (s) => String(s).replace(/[^\x20-\x7e]/g, '').replace(/[\\()]/g, '\\$&');
+  const pdfText = (s) => '<FEFF' + Array.from({ length: String(s).length }, (_, i) => String(s).charCodeAt(i).toString(16).padStart(4, '0')).join('').toUpperCase() + '>';
+  function catLink(p, n) {
+    const wa = waNum(S.set.wa), ins = String(S.set.insta || '').replace(/[^\w.]/g, '');
+    const msg = p ? `Здравствуйте! Хочу заказать из каталога: №${n} ${p.name}` : 'Здравствуйте! Хочу заказать из каталога';
+    return wa ? `https://wa.me/${wa}?text=${encodeURIComponent(msg)}` : ins ? `https://ig.me/m/${ins}` : '';
+  }
+  function catFoot(g) {
+    const wa = waNum(S.set.wa), t = [wa && `WhatsApp ${phoneRu(wa)}`, S.set.insta && '@' + S.set.insta].filter(Boolean).join('  ·  ');
+    if (!t) return;
+    g.textAlign = 'center'; g.fillStyle = '#7b716a'; fit(g, t + (wa || S.set.insta ? '  ·  нажмите на товар, чтобы заказать' : ''), CW - 120, 26, 600, 18);
+    g.fillText(t + (wa || S.set.insta ? '  ·  нажмите на товар, чтобы заказать' : ''), CW / 2, CH - 48);
+  }
+  async function catCover(list, title) {
+    await fontsReady();
+    const [c, g] = canvas(CW, CH), links = [];
+    g.fillStyle = grad(g, 0, 0, CW, CH); g.fillRect(0, 0, CW, CH);
+    glowAt(g, CW, CH, CW * 0.85, 260, 700, 0.22); glowAt(g, CW, CH, 120, CH * 0.85, 760, 0.16);
+    const shop = S.set.name || 'Склад';
+    g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.9)'; fit(g, shop, CW - 200, 54, 700); g.fillText(shop, CW / 2, 190);
+    g.fillStyle = '#fff'; g.font = `800 104px ${FONT}`;
+    const tl = wrap(g, title, CW - 200, 2);
+    tl.forEach((l, i) => g.fillText(l, CW / 2, 330 + i * 116));
+    const now = new Date(), sub = `${MONTHS[now.getMonth()]} ${now.getFullYear()} · ${list.length} ${plural(list.length, 'модель', 'модели', 'моделей')} в наличии`;
+    g.font = `600 38px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText(sub, CW / 2, 330 + tl.length * 116 + 10);
+    const top0 = 330 + tl.length * 116 + 80, show = list.slice(0, 4), imgs = await Promise.all(show.map((p) => loadImg(p.photo_url)));
+    const AX = 110, AW = CW - 220, AH = CH - top0 - 250, GAP = 34;
+    const cells = show.length <= 1 ? [[0, 0, 1, 1]] : show.length === 2 ? [[0, 0, 0.5, 1], [0.5, 0, 0.5, 1]] : show.length === 3 ? [[0, 0, 0.5, 1], [0.5, 0, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]] : [[0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5], [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]];
+    show.forEach((p, i) => {
+      const [fx, fy, fw, fh] = cells[i], x = AX + fx * AW + GAP / 2, y = top0 + fy * AH + GAP / 2, w = fw * AW - GAP, h = fh * AH - GAP;
+      g.save(); g.shadowColor = 'rgba(40,10,40,.25)'; g.shadowBlur = 40; g.shadowOffsetY = 14; g.fillStyle = '#fff'; rr(g, x, y, w, h, 34); g.fill(); g.restore();
+      photo(g, imgs[i], x + 10, y + 10, w - 20, h - 20, 26, p.name);
+    });
+    const wa = waNum(S.set.wa), ct = wa ? `Заказ в WhatsApp: ${phoneRu(wa)}` : S.set.insta ? `Заказ в Direct: @${S.set.insta}` : '';
+    if (ct) {
+      g.font = `800 42px ${FONT}`; const w = Math.min(CW - 200, g.measureText(ct).width + 110), x = (CW - w) / 2, y = CH - 190;
+      g.fillStyle = '#fff'; rr(g, x, y, w, 96, 48); g.fill();
+      g.fillStyle = GRAD[1]; g.textAlign = 'center'; fit(g, ct, w - 70, 42); g.fillText(ct, CW / 2, y + 63);
+      const u = catLink(null); if (u) links.push({ x, y, w, h: 96, url: u });
+    }
+    return { c, links };
+  }
+  async function catPage(items, start, page, pages, priced) {
+    await fontsReady();
+    const [c, g] = canvas(CW, CH), links = [];
+    g.fillStyle = '#f7f1eb'; g.fillRect(0, 0, CW, CH);
+    g.fillStyle = grad(g, 0, 0, CW, 120); g.fillRect(0, 0, CW, 120);
+    const shop = S.set.name || 'Склад';
+    g.textAlign = 'left'; g.fillStyle = '#fff'; fit(g, shop, 820, 42); g.fillText(shop, 56, 76);
+    g.textAlign = 'right'; g.font = `700 32px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.88)'; g.fillText(`${page} / ${pages}`, CW - 56, 74);
+    const imgs = await Promise.all(items.map((p) => loadImg(p.photo_url)));
+    const AX = 50, AY = 150, COLS = 3, GAP = 30, w = (CW - 2 * AX - (COLS - 1) * GAP) / COLS, h = (CH - AY - 110 - GAP) / 2, cap = 214;
+    items.forEach((p, i) => {
+      const x = AX + (i % COLS) * (w + GAP), y = AY + Math.floor(i / COLS) * (h + GAP), n = start + i + 1;
+      g.save(); g.shadowColor = 'rgba(60,30,40,.14)'; g.shadowBlur = 28; g.shadowOffsetY = 10; g.fillStyle = '#fff'; rr(g, x, y, w, h, 28); g.fill(); g.restore();
+      photo(g, imgs[i], x + 10, y + 10, w - 20, h - cap - 10, 20, p.name);
+      const r = 30, bx = x + 26 + r, by = y + 26 + r;
+      g.fillStyle = grad(g, bx - r, by - r, bx + r, by + r); g.beginPath(); g.arc(bx, by, r, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fff'; g.font = `800 ${n > 99 ? 24 : 30}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), bx, by + 1); g.textBaseline = 'alphabetic';
+      if (priced && disc(p)) saleBadge(g, disc(p), x + w - 24, y + 24, 30);
+      const cy = y + h - cap, ins = inStockSizes(p), sz = uniq(ins.map((v) => v.size).filter(Boolean)), cl = uniq(ins.map((v) => v.color).filter(Boolean));
+      g.textAlign = 'left'; g.fillStyle = '#1f1b17'; g.font = `700 30px ${FONT}`;
+      const nl = wrap(g, p.name, w - 40, 2);
+      nl.forEach((l, k) => g.fillText(l, x + 20, cy + 42 + k * 36));
+      const info = sz.length ? 'Размеры: ' + sz.join(' · ') : cl.length ? 'Цвета: ' + cl.join(', ') : '';
+      if (info) { g.fillStyle = '#7b716a'; g.font = `600 23px ${FONT}`; g.fillText(wrap(g, info, w - 40, 1)[0], x + 20, cy + 42 + nl.length * 36 + 4); }
+      if (priced) drawPrice(g, p, x + 20, y + h - 26, 40, 'left', '#a8435a');
+      else { g.fillStyle = '#a8435a'; g.font = `700 26px ${FONT}`; g.fillText('Цена — в Direct', x + 20, y + h - 30); }
+      const u = catLink(p, n); if (u) links.push({ x, y, w, h, url: u });
+    });
+    catFoot(g);
+    return { c, links };
+  }
+  async function catEnd() {
+    await fontsReady();
+    const [c, g] = canvas(CW, CH), links = [];
+    g.fillStyle = grad(g, 0, 0, CW, CH); g.fillRect(0, 0, CW, CH);
+    glowAt(g, CW, CH, 160, 200, 640, 0.2); glowAt(g, CW, CH, CW - 120, CH - 260, 720, 0.18);
+    g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = `800 108px ${FONT}`; g.fillText('Как заказать', CW / 2, 300);
+    const wa = waNum(S.set.wa), ships = linesOf(S.set.ships).filter((x) => !/самовывоз/i.test(x)).slice(0, 3);
+    const steps = ['Выберите номер товара в каталоге', `Напишите номер и размер${wa ? ' в WhatsApp' : ''}${S.set.insta ? (wa ? ' или в Direct' : ' в Direct') : ''}`, ships.length ? `Доставка: ${ships.join(', ')}` : 'Отправим или отложим для вас'];
+    let y = 420;
+    for (let i = 0; i < steps.length; i++) {
+      g.font = `700 46px ${FONT}`;
+      const tl = wrap(g, steps[i], CW - 420, 2), h = 84 + tl.length * 58;
+      g.fillStyle = 'rgba(255,255,255,.16)'; rr(g, 100, y, CW - 200, h, 40); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(190, y + h / 2, 50, 0, Math.PI * 2); g.fill();
+      g.fillStyle = GRAD[1]; g.font = `800 52px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(i + 1), 190, y + h / 2 + 2); g.textBaseline = 'alphabetic';
+      g.fillStyle = '#fff'; g.font = `700 46px ${FONT}`; g.textAlign = 'left';
+      tl.forEach((l, k) => g.fillText(l, 280, y + h / 2 - ((tl.length - 1) * 58) / 2 + 16 + k * 58));
+      y += h + 34;
+    }
+    const ins = String(S.set.insta || '').replace(/[^\w.]/g, '');
+    const C = [wa && [`WhatsApp ${phoneRu(wa)}`, catLink(null)], ins && [`Instagram @${ins}`, `https://instagram.com/${ins}`]].filter(Boolean);
+    y = Math.max(y + 60, CH - 160 - C.length * 120);
+    for (const [t, u] of C) {
+      g.font = `800 48px ${FONT}`; const w = Math.min(CW - 200, g.measureText(t).width + 120), x = (CW - w) / 2;
+      g.fillStyle = '#fff'; rr(g, x, y, w, 96, 48); g.fill();
+      g.fillStyle = GRAD[1]; g.textAlign = 'center'; fit(g, t, w - 70, 48); g.fillText(t, CW / 2, y + 64);
+      links.push({ x, y, w, h: 96, url: u });
+      y += 120;
+    }
+    if (C.length) { g.font = `600 30px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.8)'; g.textAlign = 'center'; g.fillText('Нажмите на кнопку — откроется ' + (C.length > 1 ? 'WhatsApp или Instagram' : wa ? 'WhatsApp' : 'Instagram'), CW / 2, y + 30); }
+    return { c, links };
+  }
+  const jpegOf = (c) => new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Не удалось сделать страницу'))), 'image/jpeg', 0.86));
+  // простой PDF: каждая страница — одна картинка JPEG на весь лист A4, плюс нажимаемые ссылки
+  function buildPdf(pages, title) {
+    const enc = new TextEncoder(), parts = [], offs = [], PW = 595.28, PH = 841.89;
+    let pos = 0, next = 4;
+    const put = (x) => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); pos += b.length; };
+    const obj = (n, ...body) => { offs[n] = pos; put(`${n} 0 obj\n`); body.forEach(put); put('\nendobj\n'); };
+    const f2 = (v) => (Math.round(v * 100) / 100).toString();
+    const plan = pages.map((p) => ({ page: next++, cont: next++, img: next++, ann: p.links.map(() => next++) }));
+    put(new Uint8Array([37, 80, 68, 70, 45, 49, 46, 52, 10, 37, 226, 227, 207, 211, 10]));
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2, `<< /Type /Pages /Kids [${plan.map((o) => o.page + ' 0 R').join(' ')}] /Count ${plan.length} >>`);
+    const t = new Date(), p2 = (v) => String(v).padStart(2, '0');
+    obj(3, `<< /Title ${pdfText(title)} /Creator ${pdfText(S.set.name || 'Склад')} /CreationDate (D:${t.getFullYear()}${p2(t.getMonth() + 1)}${p2(t.getDate())}${p2(t.getHours())}${p2(t.getMinutes())}${p2(t.getSeconds())}) >>`);
+    pages.forEach((p, i) => {
+      const o = plan[i], kx = PW / p.w, ky = PH / p.h, cs = `q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;
+      obj(o.page, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 ${o.img} 0 R >> >> /Contents ${o.cont} 0 R${o.ann.length ? ` /Annots [${o.ann.map((n) => n + ' 0 R').join(' ')}]` : ''} >>`);
+      obj(o.cont, `<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+      obj(o.img, `<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpg.length} >>\nstream\n`, p.jpg, '\nendstream');
+      p.links.forEach((l, j) => obj(o.ann[j], `<< /Type /Annot /Subtype /Link /Rect [${f2(l.x * kx)} ${f2(PH - (l.y + l.h) * ky)} ${f2((l.x + l.w) * kx)} ${f2(PH - l.y * ky)}] /Border [0 0 0] /A << /S /URI /URI (${pdfEsc(l.url)}) >> >>`));
+    });
+    const xref = pos;
+    put(`xref\n0 ${next}\n0000000000 65535 f \n`);
+    for (let n = 1; n < next; n++) put(`${String(offs[n]).padStart(10, '0')} 00000 n \n`);
+    put(`trailer\n<< /Size ${next} /Root 1 0 R /Info 3 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+    return new Blob(parts, { type: 'application/pdf' });
+  }
+  function catalogView(view) {
+    top('Каталог PDF');
+    const C = S.f.cat || (S.f.cat = { f: 'all', price: true, cover: true, end: true, title: '' });
+    const avail = S.products.filter((p) => !p.archived && p.qty > 0);
+    const cats = uniq(avail.map((p) => p.category).filter(Boolean)).sort((a, b) => a.localeCompare(b, 'ru'));
+    const NEW = Date.now() - 14 * 864e5;
+    const pick = () => avail.filter((p) => (C.f === 'all' ? true : C.f === 'new' ? p.created >= NEW : C.f === 'sale' ? disc(p) : p.category === C.f.slice(4)))
+      .sort((a, b) => (C.f === 'all' ? (a.category || 'яяя').localeCompare(b.category || 'яяя', 'ru') : 0) || b.created - a.created);
+    const defTitle = () => (C.f === 'new' ? 'Новинки' : C.f === 'sale' ? 'Скидки' : C.f.startsWith('cat:') ? C.f.slice(4) : 'Каталог');
+    const F = [['all', 'Всё в наличии'], ['new', 'Новинки за 2 недели'], ['sale', 'Со скидкой'], ...cats.map((k) => ['cat:' + k, k])];
+    const wa = waNum(S.set.wa);
+    view.innerHTML = avail.length ? `
+      <p class="muted small">Все товары в наличии — одним файлом PDF: фото, номера, размеры и цены. Отправьте его клиентке в WhatsApp или Telegram — откроется прямо в телефоне.${wa || S.set.insta ? ` Нажмёт на товар — откроется ${wa ? 'WhatsApp' : 'Direct'} с готовым сообщением «Хочу заказать №…».` : ''}</p>
+      ${!wa && !S.set.insta ? `<p class="hint-line">${ic('alert')} Укажите WhatsApp или Instagram в <a href="#/settings">настройках</a> — тогда в каталоге будут контакты и товары станут нажимаемыми.</p>` : ''}
+      <section class="card"><h3>Какие товары</h3><div class="chips">${F.map(([k, t]) => `<button class="chip${C.f === k ? ' on' : ''}" data-kf="${esc(k)}">${esc(t)}</button>`).join('')}</div></section>
+      <section class="card"><h3>Оформление</h3>
+        <label class="fld"><span>Заголовок на обложке</span><input data-k="title" maxlength="40" placeholder="${esc(defTitle())}" value="${esc(C.title || '')}"></label>
+        <label class="check"><input type="checkbox" data-kc="price" ${C.price ? 'checked' : ''}><span>Показывать цены</span></label>
+        <label class="check"><input type="checkbox" data-kc="cover" ${C.cover ? 'checked' : ''}><span>Обложка</span></label>
+        <label class="check"><input type="checkbox" data-kc="end" ${C.end ? 'checked' : ''}><span>Последняя страница «Как заказать»</span></label>
+      </section>
+      <p class="muted cat-sum"></p>
+      <button class="btn primary wide" data-act="kgo">${ic('book')} Сделать PDF</button>` : `<div class="empty">${ic('book')}<p>Нет товаров в наличии — добавьте товары, и здесь можно будет собрать каталог.</p></div>`;
+    if (!avail.length) return;
+    const sum = () => {
+      const L = pick(), n = Math.min(L.length, CAT_MAX), pages = n ? Math.ceil(n / 6) + C.cover + C.end : 0;
+      $('.cat-sum', view).textContent = L.length ? `${n} ${plural(n, 'товар', 'товара', 'товаров')} → ${pages} ${plural(pages, 'страница', 'страницы', 'страниц')} PDF${L.length > n ? ` (в каталог влезает ${CAT_MAX}, ещё ${L.length - n} не вошли)` : ''}` : 'Под этот выбор нет товаров в наличии';
+      $('[data-act=kgo]', view).disabled = !n;
+      $('[data-k=title]', view).placeholder = defTitle();
+    };
+    sum();
+    view.onclick = (e) => { const f = e.target.closest('[data-kf]'); if (f) { C.f = f.dataset.kf; $$('[data-kf]', view).forEach((x) => x.classList.toggle('on', x === f)); sum(); } };
+    view.onchange = (e) => { if (e.target.dataset.kc) { C[e.target.dataset.kc] = e.target.checked; sum(); } };
+    view.oninput = (e) => { if (e.target.dataset.k === 'title') C.title = e.target.value; };
+    S.acts.kgo = (b) => run(b, async () => {
+      const L = pick().slice(0, CAT_MAX), title = (C.title || '').trim() || defTitle(), st = $('.cat-sum', view);
+      const total = Math.ceil(L.length / 6) + C.cover + C.end, out = [];
+      const add = async (r) => {
+        st.textContent = `Готовлю страницу ${out.length + 1} из ${total}…`;
+        const jb = await jpegOf(r.c);
+        out.push({ blob: jb, jpg: new Uint8Array(await jb.arrayBuffer()), w: r.c.width, h: r.c.height, links: r.links });
+        r.c.width = 1; r.c.height = 1;
+      };
+      if (C.cover) await add(await catCover(L, title));
+      for (let i = 0; i < L.length; i += 6) await add(await catPage(L.slice(i, i + 6), i, out.length + 1, total, C.price));
+      if (C.end) await add(await catEnd());
+      const slug = (S.set.insta || '').replace(/[^\w.]/g, '') || 'katalog';
+      const file = new File([buildPdf(out, `${S.set.name || 'Склад'} — ${title}`)], `${slug}-${today()}.pdf`, { type: 'application/pdf' });
+      sum();
+      const urls = out.map((p) => URL.createObjectURL(p.blob)), kb = Math.round(file.size / 1024);
+      const el = sheet('Каталог готов', `<div class="shots pdf-shots">${urls.map((u, i) => `<img src="${u}" alt="Страница ${i + 1}">`).join('')}</div>
+        <p class="muted small">${out.length} ${plural(out.length, 'страница', 'страницы', 'страниц')} · ${kb > 1024 ? (kb / 1024).toFixed(1) + ' МБ' : kb + ' КБ'}. ${IOS ? 'Нажмите «Отправить» → WhatsApp или Telegram, или «Сохранить в Файлы».' : 'Нажмите «Отправить» и выберите WhatsApp или Telegram.'}</p>
+        <button class="btn primary wide" data-s="go">${ic('out')} ${navigator.canShare ? 'Отправить PDF' : 'Скачать PDF'}</button>`, { wide: true });
+      el.onclose = () => setTimeout(() => urls.forEach((u) => URL.revokeObjectURL(u)), 2000);
+      $('[data-s=go]', el).onclick = () => shareFile(file);
+    });
+  }
+
+  const VIEWS = { stale: staleView, cash: cashView, forecast: forecastView, catalog: catalogView, holds: holdsView, ship: shipView, reviews: reviewsView, bonus: bonusView, carousel: carouselView, draw: drawView, mark: markView, labels: labelsView, q: qView, reach: reachView, calc: calcView, ach: achView, waits: waitsView, restock: restockView, '': homeView, products: productsView, p: productView, sell: sellView, orders: ordersView, o: orderView, clients: clientsView, c: clientView, report: reportView, expenses: expensesView, settings: settingsView, more: moreView };
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (pinData()) lock();
